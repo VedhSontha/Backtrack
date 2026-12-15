@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calc, chain } from "@/lib/graph/fixtures";
 import type { Graph } from "@/lib/graph/types";
-import { findRoot, nextStep, recordAnswer, startRun, type Answer, type RCState } from "./engine";
+import { findRoot, nextStep, outcome, recordAnswer, startRun, type Answer, type RCState } from "./engine";
 
 const wrong: Answer = { grade: "wrong", confidence: "unsure", repeatMisconception: false };
 const right: Answer = { grade: "correct", confidence: "sure", repeatMisconception: false };
@@ -31,12 +31,34 @@ describe("Root Cause engine", () => {
     expect(nextStep(s)).toEqual({ nodeId: "chainRule", followUp: true });
   });
 
-  it("calls a wrong answer fixed by the follow-up a slip, not a gap", () => {
+  it("calls a wrong answer fixed by the follow-up a slip, not a gap, and still checks underneath", () => {
     let s = recordAnswer(startRun(calc, "chainRule"), calc, "chainRule", wrong);
     s = recordAnswer(s, calc, "chainRule", right);
     expect(s.results.chainRule).toBe("shaky");
-    expect(s.done).toBe(true);
-    expect(s.root).toBe("chainRule");
+    expect(nextStep(s)).toEqual({ nodeId: "derivative", followUp: false });
+  });
+
+  it("never names a root cause from a slip alone; it reports the slip as a likely weak spot", () => {
+    const { s } = play(calc, startRun(calc, "slope"), (id, f) => (id === "slope" && !f ? wrong : right));
+    expect(s.root).toBeNull();
+    expect(outcome(s, calc)).toEqual({ kind: "slip", nodeId: "slope" });
+  });
+
+  it("finds the fractions gap under a slope mistake that came from a fractions slip", () => {
+    const { s, asked } = play(calc, startRun(calc, "slope"), (id, f) => (id === "slope" ? (f ? right : wrong) : wrong));
+    expect(asked).toEqual(["slope", "slope?", "fractions", "fractions?"]);
+    expect(s.root).toBe("fractions");
+    expect(outcome(s, calc)).toEqual({ kind: "gap", nodeId: "fractions" });
+  });
+
+  it("treats two correct answers, one a guess, as uncertainty and never as a root cause", () => {
+    for (const id of calc.nodes.map((n) => n.id)) {
+      let s = recordAnswer(startRun(calc, id), calc, id, { grade: "correct", confidence: "guess", repeatMisconception: false });
+      s = recordAnswer(s, calc, id, right);
+      expect(s.done).toBe(true);
+      expect(s.root).toBeNull();
+      expect(outcome(s, calc)).toEqual({ kind: "unsure", nodeIds: [id] });
+    }
   });
 
   it("skips the follow-up when the same misconception keeps coming back", () => {
@@ -68,5 +90,6 @@ describe("Root Cause engine", () => {
     expect(s.done).toBe(true);
     expect(s.root).toBeNull();
     expect(findRoot(s, calc)).toBeNull();
+    expect(outcome(s, calc)).toEqual({ kind: "clear" });
   });
 });

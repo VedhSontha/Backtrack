@@ -150,7 +150,7 @@ export function MapView({
           {mode === "3d" ? (
             <>
               <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={select} />
-              <p className="mt-2 text-sm text-muted">Foundations sit at the bottom. Drag to turn, pinch or scroll to zoom, tap a concept to open it.</p>
+              <p className="mt-2 text-sm text-muted">Foundations on the left (at the bottom on a phone). Drag to turn, pinch or scroll to zoom, tap a concept to open it.</p>
             </>
           ) : (
             <div className="card p-5">

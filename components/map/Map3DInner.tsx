@@ -91,7 +91,11 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   const fg = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
   const visuals = useRef(new Map<string, Visual>());
-  const [width, setWidth] = useState(800);
+  // Measured before the graph is drawn: a guessed width would lay it out twice and fit the camera mid-change.
+  const [width, setWidth] = useState<number | null>(null);
+  const ready = width !== null;
+  // Lay the levels along the frame's long side, so the map fills it instead of standing as a thin column.
+  const across = (width ?? 0) > height * 1.15;
 
   // Stable graph data: rebuilt only when the map itself changes, so colours update in place.
   const data = useMemo(
@@ -111,10 +115,10 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   // Bloom once, and pause rendering while the map is off-screen.
   useEffect(() => {
     const g = fg.current;
-    if (!g) return;
+    if (!g || !ready) return;
     const composer = g.postProcessingComposer();
     if (!composer.passes.some((p) => p instanceof UnrealBloomPass)) {
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.7, 0.45, 0.62));
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width ?? 800, height), 0.7, 0.45, 0.62));
       // OutputPass last: tone mapping + sRGB conversion once, so the background keeps its true colour.
       composer.addPass(new OutputPass());
     }
@@ -123,7 +127,16 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     if (wrap.current) io.observe(wrap.current);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
+
+  // Frame the map once it is laid out (most of the layout runs before the first frame), then again once it
+  // settles. The library's own "layout finished" event does not fire reliably, so this does not rely on it.
+  useEffect(() => {
+    if (!ready) return;
+    const timers = [400, 1900].map((ms, i) => setTimeout(() => !touched.current && fitView(i ? 600 : 0), ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, across, data]);
 
   // Hovering a concept lights up its whole chain: what it builds on and what builds on it.
   const shown = useMemo(() => (hovered ? chainOf({ nodes, links }, hovered) : highlight?.length ? highlight : null), [hovered, highlight, nodes, links]);
@@ -186,6 +199,30 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     requestAnimationFrame(step);
   }
 
+  /**
+   * Frame the whole map. The library's own fit sizes the longest side against the shortest one, which leaves
+   * a tall map tiny in a phone frame; this fits height and width separately, with room for the labels.
+   */
+  function fitView(ms: number) {
+    safely(() => {
+      const g = fg.current;
+      const ns = data.nodes.filter((n) => n.x !== undefined);
+      if (!g || !ns.length) return;
+      const xs = ns.map((n) => n.x ?? 0), ys = ns.map((n) => n.y ?? 0), zs = ns.map((n) => n.z ?? 0);
+      const mid = (a: number[]) => (Math.min(...a) + Math.max(...a)) / 2;
+      const c = { x: mid(xs), y: mid(ys), z: mid(zs) };
+      // Labels hang below each node and spread sideways, so pad for them.
+      const halfH = (Math.max(...ys) - Math.min(...ys)) / 2 + 16;
+      const spread = autoRotate ? Math.max(...ns.map((n) => Math.hypot((n.x ?? 0) - c.x, (n.z ?? 0) - c.z))) : (Math.max(...xs) - Math.min(...xs)) / 2;
+      const halfW = spread + 30;
+      const depth = autoRotate ? spread : (Math.max(...zs) - Math.min(...zs)) / 2;
+      const cam = g.camera() as THREE.PerspectiveCamera;
+      const t = Math.tan((cam.fov * Math.PI) / 360);
+      const dist = Math.max(halfH / t, halfW / (t * ((width ?? 800) / height))) * 1.04 + depth;
+      g.cameraPosition({ x: c.x, y: c.y, z: c.z + dist }, c, reducedMotion() ? 0 : ms);
+    });
+  }
+
   function flyTo(id: string) {
     const n = data.nodes.find((x) => x.id === id);
     if (!n || n.x === undefined || !fg.current) return;
@@ -209,7 +246,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       requestAnimationFrame(step);
     },
     fit() {
-      safely(() => fg.current?.zoomToFit(800, 40));
+      fitView(800);
     },
   }));
 
@@ -229,7 +266,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         pauseSpin();
       }}
     >
-      <ForceGraph3D<GNode, GLink>
+      {ready && <ForceGraph3D<GNode, GLink>
         ref={fg}
         graphData={data}
         width={width}
@@ -237,10 +274,11 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         // The graph library skips colour management for the background, so pass the linear value of #1d1820.
         backgroundColor="#030204"
         showNavInfo={false}
-        dagMode="bu"
-        dagLevelDistance={40}
-        cooldownTicks={140}
-        onEngineStop={() => safely(() => fg.current?.zoomToFit(600, 50))}
+        dagMode={across ? "lr" : "bu"}
+        dagLevelDistance={across ? 46 : 40}
+        warmupTicks={60}
+        cooldownTicks={90}
+        onEngineStop={() => fitView(500)}
         enableNodeDrag={false}
         nodeLabel={(n) => `<b>${n.name}</b><br/><span style="opacity:.8">${n.summary.replace(/</g, "&lt;")}</span>`}
         nodeThreeObject={(n: GNode) => {
@@ -279,7 +317,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
           if (onSelect) onSelect(n.id);
           else flyTo(n.id);
         }}
-      />
+      />}
     </div>
   );
 }

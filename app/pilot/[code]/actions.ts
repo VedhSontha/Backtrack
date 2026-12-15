@@ -61,9 +61,9 @@ export async function submitTest(code: string, which: "pre" | "post", picks: Rec
   revalidatePath(`/pilot/${code}`);
 }
 
-export async function finishDiagnosis(code: string, r: { root: string | null; rootName: string | null; confident: string[] }): Promise<void> {
+export async function finishDiagnosis(code: string, r: { target: string; root: string | null; rootName: string | null; confident: string[] }): Promise<void> {
   const { run } = await current(code, "diagnose");
-  await updateRun(run.id, { root_node: r.root, root_name: r.rootName, confident_misconceptions: r.confident.slice(0, 10), stage: "lesson" });
+  await updateRun(run.id, { target_node: r.target, root_node: r.root, root_name: r.rootName, confident_misconceptions: r.confident.slice(0, 10), stage: "lesson" });
   revalidatePath(`/pilot/${code}`);
 }
 

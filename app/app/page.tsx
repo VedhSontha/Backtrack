@@ -6,7 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { isoDaysAgo, nextExams } from "@/lib/planner";
 import { subjectProgress } from "@/lib/progress";
 import type { EventRow, TodoRow } from "@/lib/db/types";
-import { Countdown, formatDay } from "@/components/planner/Countdown";
+import { Countdown, LocalDay } from "@/components/planner/Countdown";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
 import { TodayTodos } from "@/components/dashboard/TodayTodos";
 import { GuestBanner } from "@/components/dashboard/GuestBanner";
@@ -97,7 +97,7 @@ export default async function Dashboard() {
                 <p className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-bold truncate">{next.title}</span>
-                    <span className="block text-sm text-muted capitalize">{next.kind} · {formatDay(next.starts_at)}</span>
+                    <span className="block text-sm text-muted capitalize">{next.kind} · <LocalDay iso={next.starts_at} /></span>
                   </span>
                   <Countdown iso={next.starts_at} className="font-display text-3xl font-extrabold text-plum shrink-0" />
                 </p>

@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/manrope";
@@ -22,10 +23,8 @@ const prePaint = `try{var d=document.documentElement;if(sessionStorage.getItem('
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: prePaint }} />
-      </head>
       <body>
+        <Script id="pre-paint" strategy="beforeInteractive">{prePaint}</Script>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

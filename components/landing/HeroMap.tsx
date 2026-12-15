@@ -64,7 +64,7 @@ export function HeroMap() {
         )}
         {!still && <p className="pointer-events-none absolute top-3 right-4 text-xs text-[#d9ccbd]">Click any concept</p>}
       </div>
-      <div className="print-card absolute -bottom-10 -left-2 sm:-left-8 max-w-[300px] p-4 rotate-[-3deg] text-ink" aria-live="polite">
+      <div className="print-card relative -mt-3 mx-3 sm:mx-0 sm:mt-0 sm:absolute sm:-bottom-10 sm:-left-8 max-w-[300px] p-4 rotate-[-2deg] sm:rotate-[-3deg] text-ink" aria-live="polite">
         <p className="text-sm text-muted">{card.root ? "Your root cause" : "No gap underneath"}</p>
         <p className="font-display text-2xl font-extrabold leading-tight">{card.title}</p>
         <p className="text-sm mt-1">{card.line}</p>

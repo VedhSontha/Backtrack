@@ -23,11 +23,14 @@ export function nextLabel(existing: string[]): string {
   return `P${max + 1}`;
 }
 
-/** The concept with the most wrong answers; ties go to the more foundational (lower depth) concept. */
-export function weakestNode(test: PilotMCQ[], picks: Record<string, number>, depth: Record<string, number>): string {
+/**
+ * The concept with the most wrong answers; ties go to the more foundational (lower depth) concept.
+ * Null when nothing was wrong: a perfect score shows no weak concept, so the student picks the topic instead.
+ */
+export function weakestNode(test: PilotMCQ[], picks: Record<string, number>, depth: Record<string, number>): string | null {
   const wrong = new Map<string, number>();
-  for (const q of test) wrong.set(q.nodeId, (wrong.get(q.nodeId) ?? 0) + (picks[q.id] === q.answer ? 0 : 1));
-  return [...wrong.entries()].sort((a, b) => b[1] - a[1] || (depth[a[0]] ?? 99) - (depth[b[0]] ?? 99))[0]?.[0] ?? test[0]?.nodeId ?? "";
+  for (const q of test) if (picks[q.id] !== q.answer) wrong.set(q.nodeId, (wrong.get(q.nodeId) ?? 0) + 1);
+  return [...wrong.entries()].sort((a, b) => b[1] - a[1] || (depth[a[0]] ?? 99) - (depth[b[0]] ?? 99))[0]?.[0] ?? null;
 }
 
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);

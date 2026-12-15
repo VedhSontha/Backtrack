@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Mic, MicOff, Send, XCircle } from "lucide-react";
 import type { TeachReport } from "@/lib/ai/schemas";
@@ -14,6 +15,7 @@ import { NextStepBar } from "./NextStepBar";
 type Call = (body: { turns: Turn[]; finish?: boolean }) => Promise<{ reply?: string; report?: TeachReport }>;
 
 export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; call?: Call; persist?: boolean; onComplete?: () => void }) {
+  const { save, retry } = useSave();
   const { lang } = useLang();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -44,13 +46,13 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
       if (!r) throw new Error("No report.");
       setReport(r);
       if (persist)
-        recordOutcome({
+        save(() => recordOutcome({
           mapId,
           nodeId,
           mastery: nextMastery("untested", r.verdict),
           misconceptions: r.wrong.map((w) => ({ tag: w.misconceptionTag, text: w.claim })),
           session: `Taught back ${nodeName}: ${r.verdict}`,
-        }).catch(() => {});
+        }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -86,6 +88,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     const Icon = report.verdict === "correct" ? CheckCircle2 : XCircle;
     return (
       <div className="grid gap-4 max-w-3xl">
+        <SaveNotice retry={retry} />
         <section className="print-card p-6 sm:p-8" aria-labelledby="rep-h">
           <p className="text-sm font-semibold text-muted">Your teach-back</p>
           <h2 id="rep-h" className="mt-1 flex items-center gap-2 font-display text-3xl font-extrabold">
@@ -123,6 +126,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
 
   return (
     <div className="grid gap-4 max-w-3xl">
+      <SaveNotice retry={retry} />
       <div className="card p-5 grid gap-3" aria-live="polite">
         <div className="flex gap-3">
           <span className="grid place-items-center size-10 shrink-0 rounded-full bg-mint font-display font-extrabold" aria-hidden>A</span>

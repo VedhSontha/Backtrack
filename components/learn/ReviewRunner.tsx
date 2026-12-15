@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, Loader2, RotateCcw } from "lucide-react";
@@ -18,6 +19,7 @@ async function fetchReview(r: DueReview): Promise<MCQ> {
 
 /** Works through due retention checks one question at a time. Guessing counts as not remembered. */
 export function ReviewRunner({ due, load = fetchReview, persist = true }: { due: DueReview[]; load?: (r: DueReview) => Promise<MCQ>; persist?: boolean }) {
+  const { save, retry } = useSave();
   const [i, setI] = useState(0);
   const [question, setQuestion] = useState<MCQ | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
     const nextDays = ok ? INTERVALS[Math.min(current.step + 1, INTERVALS.length - 1)] : INTERVALS[0];
     setResults((rs) => [...rs, { name: current.name, ok, nextDays }]);
     if (persist)
-      submitReview({ mapId: current.mapId, nodeId: current.nodeId, ok, misconception: r.correct ? undefined : { tag: r.chosen.misconceptionTag, text: r.chosen.misconception } }).catch(() => {});
+      save(() => submitReview({ mapId: current.mapId, nodeId: current.nodeId, ok, misconception: r.correct ? undefined : { tag: r.chosen.misconceptionTag, text: r.chosen.misconception } }));
     setQuestion(null);
     setI((x) => x + 1);
   }
@@ -49,6 +51,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
   if (!current)
     return (
       <div className="grid gap-4 max-w-2xl">
+        <SaveNotice retry={retry} />
         <section className="print-card p-6" role="status">
           <p className="flex items-center gap-2 text-sm font-semibold text-muted"><CalendarCheck size={16} aria-hidden /> All caught up</p>
           <p className="mt-1 font-display text-3xl font-extrabold">{results.filter((r) => r.ok).length} of {results.length} still solid</p>
@@ -68,6 +71,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
 
   return (
     <div className="grid gap-4 max-w-2xl">
+      <SaveNotice retry={retry} />
       <p className="text-muted font-semibold">Check {i + 1} of {due.length} · {current.mapTitle}</p>
       {error ? (
         <div role="alert" className="card p-5 grid gap-3">

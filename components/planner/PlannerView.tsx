@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { deleteTodo, toggleTodo } from "@/app/app/planner/actions";
 import { monthGrid, sameDay, toDateKey } from "@/lib/planner";
 import type { EventRow, TodoRow } from "@/lib/db/types";
-import { Countdown, formatDay } from "./Countdown";
+import { Countdown, formatDay, LocalDay } from "./Countdown";
 import { EventDialog, type EventDialogHandle } from "./EventDialog";
 
 type Subject = { id: string; name: string; color: string };
@@ -33,7 +33,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
   const subjectName = (id: string | null) => subjects.find((s) => s.id === id)?.name;
   const eventsOn = (d: Date) => events.filter((e) => sameDay(new Date(e.starts_at), d));
   const todosOn = (key: string) => items.filter((t) => t.due_date === key && !t.done);
-  const monthLabel = new Date(cursor.y, cursor.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const monthLabel = new Date(cursor.y, cursor.m, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const today = new Date();
 
   const visibleTodos = selected ? items.filter((t) => t.due_date === selected) : items;
@@ -68,7 +68,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                 const inMonth = d.getMonth() === cursor.m;
                 const isToday = sameDay(d, today);
                 const isSel = selected === key;
-                const label = `${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${evs.length ? `, ${evs.map((e) => `${e.kind} ${e.title}`).join(", ")}` : ""}${tds.length ? `, ${tds.length} to-do` : ""}`;
+                const label = `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${evs.length ? `, ${evs.map((e) => `${e.kind} ${e.title}`).join(", ")}` : ""}${tds.length ? `, ${tds.length} to-do` : ""}`;
                 return (
                   <button
                     role="gridcell"
@@ -118,7 +118,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                   <span className="w-1.5 self-stretch rounded-full" style={{ background: color(e.subject_id) }} aria-hidden />
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{e.title}</span>
-                    <span className="block text-sm text-muted capitalize">{e.kind}{subjectName(e.subject_id) ? ` · ${subjectName(e.subject_id)}` : ""} · {formatDay(e.starts_at)}</span>
+                    <span className="block text-sm text-muted capitalize">{e.kind}{subjectName(e.subject_id) ? ` · ${subjectName(e.subject_id)}` : ""} · <LocalDay iso={e.starts_at} /></span>
                   </span>
                   <Countdown iso={e.starts_at} className="font-display font-extrabold whitespace-nowrap" />
                 </li>

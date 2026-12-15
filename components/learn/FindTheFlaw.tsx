@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
 import { Check, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
 import { nextStepAfter } from "@/lib/flow";
@@ -23,6 +24,7 @@ function liveApi(mapId: string, nodeId: string): Api {
 }
 
 export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens = [], api, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; targetName?: string | null; opens?: string[]; api?: Api; persist?: boolean }) {
+  const { save, retry } = useSave();
   const [round, setRound] = useState<Round | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [graded, setGraded] = useState<Graded | null>(null);
@@ -49,13 +51,13 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
       const g = await (api ?? liveApi(mapId, nodeId)).grade(round.roundId, picked);
       setGraded(g);
       if (persist)
-        recordOutcome({
+        save(() => recordOutcome({
           mapId,
           nodeId,
           mastery: g.passed ? "green" : "amber",
           misconceptions: g.fixes.filter((f) => g.misses.includes(f.id)).map((f) => ({ tag: f.misconceptionTag, text: f.misconception })),
           session: `Find the Flaw on ${nodeName}: ${g.passed ? "passed" : "missed something"}`,
-        }).catch(() => {});
+        }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't check your answer.");
     } finally {
@@ -81,6 +83,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
   const fixFor = (id: string) => graded?.fixes.find((f) => f.id === id);
   return (
     <div className="grid gap-4 max-w-3xl">
+      <SaveNotice retry={retry} />
       <section className="card p-6">
         <p className="flex items-center gap-2 text-sm font-semibold text-muted"><ShieldAlert size={16} aria-hidden /> A classmate&apos;s solution</p>
         <p className="mt-2 font-display text-xl font-extrabold whitespace-pre-wrap">{round.problem}</p>

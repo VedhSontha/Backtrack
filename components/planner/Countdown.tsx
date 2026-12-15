@@ -13,6 +13,13 @@ export function Countdown({ iso, className }: { iso: string; className?: string 
   return <span className={className}>{text}</span>;
 }
 
+/** A fixed locale, so the server and the browser write the same words ("Tue 22 Dec"). */
 export function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** The day of a timestamp, worked out in the browser so it is the student's own day, not the server's. */
+export function LocalDay({ iso }: { iso: string }) {
+  const text = useSyncExternalStore(noop, () => formatDay(iso), () => null);
+  return <>{text ?? "\u00a0"}</>;
 }

@@ -29,7 +29,7 @@ export default function DevLearn() {
   if (process.env.NODE_ENV === "production") return null;
   return (
     <main id="main" className="p-6 bg-paper min-h-dvh grid gap-4 content-start">
-      <div className="flex gap-2">{(["lesson", "teach", "flaw", "review"] as const).map((t) => <button key={t} className={`btn btn-sm ${tab === t ? "btn-primary" : "btn-soft"}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{(["lesson", "teach", "flaw", "review"] as const).map((t) => <button key={t} className={`btn btn-sm ${tab === t ? "btn-primary" : "btn-soft"}`} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === "lesson" && <LessonView mapId="demo" nodeId="slope" nodeName="Slope" persist={false} load={loadSample} />}
       {tab === "teach" && (
         <TeachBack

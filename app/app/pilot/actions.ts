@@ -16,6 +16,8 @@ export async function createPilot(form: FormData): Promise<void> {
   const user = await requireUser("/app/pilot");
   const mapId = String(form.get("mapId") ?? "");
   const title = String(form.get("title") ?? "").trim().slice(0, 80) || "Rootmap pilot";
+  // Participants get a copy of this subject's extracted notes: the organiser must confirm they may share them.
+  if (form.get("shareOk") !== "on") throw new Error("Confirm you're allowed to share these notes first.");
   const supabase = await createServerSupabase();
   // Only your own maps (row-level security): participants get an admin-made copy of this map.
   const { data: own } = await supabase.from("maps").select("id").eq("id", mapId).eq("user_id", user.id).maybeSingle();

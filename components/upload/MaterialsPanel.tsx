@@ -102,7 +102,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
   }
 
   return (
-    <div className="mt-4 grid gap-4">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}

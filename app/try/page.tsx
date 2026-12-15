@@ -11,7 +11,7 @@ export default function TryPage() {
     <main id="main" className="min-h-dvh bg-paper">
       <section className="relative isolate overflow-clip bg-sand text-ink">
         <Contours />
-        <header className="flex items-center justify-between gap-4 px-5 md:px-10 py-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 md:px-10 py-5">
           <Link href="/" aria-label="Rootmap home"><Wordmark /></Link>
           <Link href="/login" className="btn btn-ghost btn-sm">Use my own notes</Link>
         </header>
@@ -19,7 +19,7 @@ export default function TryPage() {
           <p className="chip bg-mint rotate-[-2deg]">Sample subject · differential calculus</p>
           <h1 className="mt-4 font-display text-[clamp(36px,5.4vw,64px)] font-extrabold leading-[0.98] tracking-[-0.04em]">Try a live diagnosis</h1>
           <p className="mt-3 text-lg text-ink-2 max-w-[34em]">
-            Pick the topic that feels hardest. Answer a few questions and tap how sure you are. Rootmap digs down only where you&apos;re shaky and finds the missing foundation. About 2 minutes, no account.
+            Pick the topic that feels hardest. Answer a few questions and tap how sure you are. Rootmap digs down only where you&apos;re shaky and finds the missing foundation, then teaches it and checks again. About 5 minutes, no account.
           </p>
         </div>
       </section>

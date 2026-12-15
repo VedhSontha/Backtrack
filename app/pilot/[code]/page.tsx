@@ -50,6 +50,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
             <li>About 25 minutes: a short quiz, a diagnosis, a lesson, explaining it back, and a second quiz.</li>
             <li>You&apos;ll be shown as an anonymous label (like P3). Don&apos;t type your name anywhere.</li>
             <li>Your answers are sent to Google&apos;s Gemini AI to be marked and explained.</li>
+            <li>The lessons use study notes shared by the person running this study. You get your own private copy for the session.</li>
             <li>Results are reported honestly, including if Rootmap didn&apos;t help.</li>
           </ul>
           {error && <p role="alert" className="font-semibold text-[#8a2443]">Couldn&apos;t start a guest session. Try again in a moment.</p>}

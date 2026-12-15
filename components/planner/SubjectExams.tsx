@@ -4,7 +4,7 @@ import { useRef, useTransition } from "react";
 import { CalendarPlus, Trash2 } from "lucide-react";
 import { deleteEvent } from "@/app/app/planner/actions";
 import type { EventRow } from "@/lib/db/types";
-import { Countdown, formatDay } from "./Countdown";
+import { Countdown, LocalDay } from "./Countdown";
 import { EventDialog, type EventDialogHandle } from "./EventDialog";
 
 export function SubjectExams({ subjectId, events, subjectName = "" }: { subjectId: string; events: EventRow[]; subjectName?: string }) {
@@ -21,7 +21,7 @@ export function SubjectExams({ subjectId, events, subjectName = "" }: { subjectI
               <span className="chip capitalize bg-card">{e.kind}</span>
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold truncate">{e.title}</span>
-                <span className="block text-sm text-muted">{formatDay(e.starts_at)}</span>
+                <span className="block text-sm text-muted"><LocalDay iso={e.starts_at} /></span>
               </span>
               <Countdown iso={e.starts_at} className="font-display font-extrabold whitespace-nowrap" />
               <button className="grid place-items-center size-10 rounded-full hover:bg-card" aria-label={`Delete ${e.title}`} onClick={() => start(async () => { await deleteEvent(e.id, subjectId); })}>

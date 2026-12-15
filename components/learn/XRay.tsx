@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveNotice, useSave } from "./SaveNotice";
 import { useRef, useState } from "react";
 import { Camera, ImageUp, Loader2, RotateCcw, ScanSearch } from "lucide-react";
 import { imageProblem, prepareImage } from "@/lib/image";
@@ -12,6 +13,7 @@ type MapOption = { id: string; label: string };
 type Result = XrayOut & { nodeName: string | null };
 
 export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: string | null }) {
+  const { save, retry } = useSave();
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const [mapId, setMapId] = useState(defaultMapId ?? maps[0]?.id ?? "");
@@ -34,7 +36,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
       if (!res.ok) throw new Error(body.error ?? "Couldn't read that photo.");
       setResult(body);
       if (mapId && body.nodeId && body.brokenLine >= 0)
-        recordOutcome({ mapId, nodeId: body.nodeId, misconceptions: [{ tag: body.misconceptionTag, text: body.misconception }], session: `X-ray found a mistake about ${body.nodeName}` }).catch(() => {});
+        save(() => recordOutcome({ mapId, nodeId: body.nodeId, misconceptions: [{ tag: body.misconceptionTag, text: body.misconception }], session: `X-ray found a mistake about ${body.nodeName}` }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't read that photo.");
     } finally {
@@ -50,6 +52,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] max-w-6xl">
+      <SaveNotice retry={retry} />
       <div className="grid gap-4 content-start">
         <div className="card p-5 grid gap-4">
           {maps.length > 0 ? (

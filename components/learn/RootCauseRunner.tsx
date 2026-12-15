@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarPlus, Loader2, Network, Search } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
-import { nextStep, recordAnswer, startRun, type NodeResult, type RCState } from "@/lib/rootcause/engine";
+import { diagRound, finishRound } from "@/lib/rootcause/round";
+import { nextStep, outcome, recordAnswer, startRun, type NodeResult, type RCState } from "@/lib/rootcause/engine";
 import type { MCQ } from "@/lib/rootcause/mcq";
 import { estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
 import { depths } from "@/lib/graph/dag";
@@ -21,11 +22,21 @@ const RESULT_LABEL: Record<NodeResult, string> = { understood: "Understood", sha
 
 export type Diagnostic = Diag;
 
+const browserStore = () => (typeof window === "undefined" ? null : window.localStorage);
+
 async function fetchDiagnostic(mapId: string, nodeId: string): Promise<Diag> {
-  const res = await fetch("/api/ai/diagnostic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId, nodeId }) });
+  // A new round after each finished diagnosis, so a retest gets fresh questions instead of the cached ones.
+  const round = diagRound(browserStore(), mapId, nodeId);
+  const res = await fetch("/api/ai/diagnostic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId, nodeId, round }) });
   const body = await res.json();
   if (!res.ok) throw new Error(body.error ?? "Couldn't get a question.");
   return body;
+}
+
+function subscribeWide(cb: () => void) {
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }
 
 export function RootCauseRunner({
@@ -39,6 +50,8 @@ export function RootCauseRunner({
   persist = true,
   onComplete,
   demoActions,
+  continueLabel,
+  allowRestart = true,
 }: {
   mapId: string;
   subjectId: string;
@@ -51,16 +64,28 @@ export function RootCauseRunner({
   /** Save results to the account (off in previews). */
   persist?: boolean;
   /** Pilot mode: replaces the next-step links with one Continue button. */
-  onComplete?: (r: { root: string | null; rootName: string | null; confident: string[] }) => void;
+  /** `focus`: what to learn next: the confirmed gap, else a likely weak spot (a slip or a guess), else null. */
+  onComplete?: (r: { target: string; root: string | null; rootName: string | null; focus: string | null; confident: string[] }) => void;
+  /** Label for the button that calls onComplete. */
+  continueLabel?: (focusName: string | null) => string;
+  /** Show "Diagnose something else" at the end (off when the page offers its own way to start over). */
+  allowRestart?: boolean;
   /** Public demo: no links into an account; these actions replace the next step. */
   demoActions?: React.ReactNode;
 }) {
+  // The 3D map is only shown on wide screens: don't start WebGL on phones where it's hidden.
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
   const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
   // Suggest the most advanced concepts first: that's usually where students feel stuck.
   const levels = useMemo(() => depths(graph), [graph]);
   const [target, setTarget] = useState<string | null>(initialTarget && graph.nodes.some((n) => n.id === initialTarget) ? initialTarget : null);
   const [query, setQuery] = useState("");
   const [state, setState] = useState<RCState | null>(() => (target ? startRun(graph, target, { knownGreen: new Set(recentGreen) }) : null));
+  // When a diagnosis finishes, move its concepts to a new round of questions for next time (the demo has fixed questions).
+  const finished = state?.done ? state.order.join("|") : null;
+  useEffect(() => {
+    if (finished && !demoActions) finishRound(browserStore(), mapId, finished.split("|"));
+  }, [finished, mapId, demoActions]);
   const [diag, setDiag] = useState<Record<string, Diag>>({});
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const [retry, setRetry] = useState(0);
@@ -143,6 +168,8 @@ export function RootCauseRunner({
     );
   }
 
+  const out = state.done ? outcome(state, graph) : null;
+  const focus = !out ? null : out.kind === "gap" || out.kind === "slip" ? out.nodeId : out.kind === "unsure" ? out.nodeIds[0] : null;
   const path = state.root ? recoveryPath(graph, state.root, target) : [];
   const opened = state.root ? unlocks(graph, state.root, live) : [];
   const minutes = estimateMinutes(path.length ? path : state.root ? [state.root] : [], live);
@@ -212,6 +239,16 @@ export function RootCauseRunner({
                   </div>
                 )}
               </section>
+            ) : out?.kind === "slip" ? (
+              <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
+                <h2 id="root-h" className="font-display text-[clamp(30px,4.4vw,48px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Most likely weak spot, not confirmed</span>{name(out.nodeId)}</h2>
+                <p className="mt-3 text-lg">You got one question on {name(out.nodeId)} wrong and the next one right, and everything Rootmap checked underneath it held up. That looks like a slip rather than a missing foundation. A short lesson is the quickest way to find out.</p>
+              </section>
+            ) : out?.kind === "unsure" ? (
+              <section className="card p-6" aria-labelledby="root-h">
+                <h2 id="root-h" className="text-2xl font-extrabold">No gap found, but you weren&apos;t sure</h2>
+                <p className="mt-2">Every answer was right, but you guessed on {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Rootmap can confirm. Explaining it in your own words is a quick way to check.</p>
+              </section>
             ) : (
               <section className="card p-6" aria-labelledby="root-h">
                 <h2 id="root-h" className="text-2xl font-extrabold">No gap found</h2>
@@ -245,9 +282,9 @@ export function RootCauseRunner({
               </details>
             )}
 
-            {onComplete ? (
-              <button className="btn btn-primary justify-self-start" onClick={() => onComplete({ root: state.root, rootName: state.root ? name(state.root) : null, confident: state.confidentMisconceptions.map(name) })}>
-                Continue
+            {onComplete && (focus || !demoActions) ? (
+              <button className="btn btn-primary justify-self-start" onClick={() => onComplete({ target, focus, root: state.root, rootName: state.root ? name(state.root) : null, confident: state.confidentMisconceptions.map(name) })}>
+                {continueLabel ? continueLabel(focus ? name(focus) : null) : "Continue"}
               </button>
             ) : (
             <>
@@ -290,12 +327,14 @@ export function RootCauseRunner({
 
             {demoActions ? demoActions : state.root ? (
               <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "rootcause", root: state.root })} nodeName={name(state.root)} target={target} note="A short lesson built from your own notes." />
+            ) : out?.kind === "slip" ? (
+              <NextStepBar mapId={mapId} step={{ feature: "lesson", nodeId: out.nodeId }} nodeName={name(out.nodeId)} target={target} note="A short lesson built from your own notes, with three quick checks." />
             ) : (
-              <NextStepBar mapId={mapId} step={{ feature: "teachback", nodeId: target }} nodeName={name(target)} />
+              <NextStepBar mapId={mapId} step={{ feature: "teachback", nodeId: out?.kind === "unsure" ? out.nodeIds[0] : target }} nodeName={name(out?.kind === "unsure" ? out.nodeIds[0] : target)} />
             )}
-            <button className="btn btn-ghost justify-self-start" onClick={() => { loaded.current.clear(); setDiag({}); setNotes({}); setLog([]); setState(null); setTarget(null); }}>
+            {allowRestart && <button className="btn btn-ghost justify-self-start" onClick={() => { loaded.current.clear(); setDiag({}); setNotes({}); setLog([]); setState(null); setTarget(null); }}>
               <Search size={16} aria-hidden /> Diagnose something else
-            </button>
+            </button>}
             </>
             )}
           </div>
@@ -304,7 +343,7 @@ export function RootCauseRunner({
 
       <div className="hidden lg:block">
         <div className="sticky top-6">
-          <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={live} selectedId={step?.nodeId ?? state.root} highlight={state.done && path.length ? path : null} height={460} />
+          {wide && <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={live} selectedId={step?.nodeId ?? state.root} highlight={state.done && path.length ? path : null} height={460} />}
           <p className="mt-2 text-sm text-muted">Colours change as Rootmap learns where you are.</p>
         </div>
       </div>

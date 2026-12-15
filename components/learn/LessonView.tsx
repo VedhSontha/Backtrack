@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
 import { Lightbulb, Loader2, RotateCcw } from "lucide-react";
 import type { LessonOut } from "@/lib/ai/schemas";
@@ -18,6 +19,7 @@ async function fetchLesson(mapId: string, nodeId: string): Promise<Lesson> {
 }
 
 export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean; onComplete?: () => void }) {
+  const { save, retry } = useSave();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -41,14 +43,14 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
       setPhase("done");
       const score = all.filter((x) => x.correct && x.confidence !== "guess").length;
       if (persist)
-        recordOutcome({
+        save(() => recordOutcome({
           mapId,
           nodeId,
           mastery: score >= 2 ? "amber" : null,
           ifCurrentIn: ["gap", "untested"],
           misconceptions: all.filter((x) => !x.correct).map((x) => ({ tag: x.chosen.misconceptionTag, text: x.chosen.misconception })),
           session: `Lesson on ${nodeName}: ${score}/${all.length} checks`,
-        }).catch(() => {});
+        }));
     }
   }
 
@@ -70,6 +72,7 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
   const score = results.filter((x) => x.correct && x.confidence !== "guess").length;
   return (
     <div className="grid gap-5 max-w-3xl">
+      <SaveNotice retry={retry} />
       <section className="print-card p-6 sm:p-8" aria-labelledby="key-h">
         <p id="key-h" className="flex items-center gap-2 text-sm font-semibold text-muted"><Lightbulb size={16} aria-hidden /> The key idea</p>
         <p className="mt-2 font-display text-[clamp(22px,3vw,30px)] font-extrabold leading-tight">{lesson.keyIdea}</p>
@@ -95,7 +98,7 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
         <>
           <div className="card p-5" role="status">
             <p className="font-display text-2xl font-extrabold">{score} of {lesson.check.length} confidently right</p>
-            <p className="text-muted mt-1">{score >= 2 ? "Good. Now prove it: explain it to a classmate in your own words." : "Not there yet. Read the explanation again, then retry the checks."}</p>
+            <p className="text-muted mt-1">{score >= 2 ? (onComplete ? "Good. Now see if it holds up." : "Good. Now prove it: explain it to a classmate in your own words.") : "Not there yet. Read the explanation again, then retry the checks, or carry on and see what the next step finds."}</p>
             {onComplete && <button className="btn btn-primary btn-sm mt-3 mr-2" onClick={onComplete}>Continue</button>}
             {score < 2 && <button className="btn btn-soft btn-sm mt-3" onClick={() => { setResults([]); setPhase("read"); }}><RotateCcw size={16} aria-hidden /> Read again</button>}
           </div>

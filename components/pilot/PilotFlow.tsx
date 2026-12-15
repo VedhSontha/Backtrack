@@ -51,9 +51,13 @@ export function PilotFlow(props: {
       {stage === "pre" && (
         <PilotTest title="Quiz 1" intro="Answer what you can. It's fine not to know: this shows where you're starting from. No feedback yet." questions={props.testA} onSubmit={async (p) => { await submitTest(code, "pre", p); done(); }} />
       )}
-      {stage === "diagnose" && props.target && (
+      {stage === "diagnose" && (
         <div className="grid gap-3">
-          <p className="max-w-2xl text-muted">Rootmap will now ask a few questions to find <em>why</em> this topic is hard for you. Tap how sure you are each time; be honest, it helps the diagnosis.</p>
+          <p className="max-w-2xl text-muted">
+            {props.target
+              ? <>Rootmap will now ask a few questions to find <em>why</em> this topic is hard for you. Tap how sure you are each time; be honest, it helps the diagnosis.</>
+              : <>You got every question in Quiz 1 right, so there&apos;s no obvious weak spot. Pick the topic that still feels hardest and Rootmap will check what&apos;s underneath it.</>}
+          </p>
           <RootCauseRunner mapId={props.mapId} subjectId={props.subjectId} graph={props.graph} mastery={props.mastery} recentGreen={[]} initialTarget={props.target} onComplete={async (r) => { await finishDiagnosis(code, r); done(); }} />
         </div>
       )}

@@ -55,6 +55,10 @@
 }
 
 @layer base {
+/* A grid with no explicit columns gets one column that never grows past its container
+   (an implicit auto column stretches to its widest word, file name or canvas). grid-cols-* utilities still win. */
+.grid { grid-template-columns: minmax(0, 1fr); }
+
 html { -webkit-text-size-adjust: 100%; font-size: calc(100% * var(--text-scale, 1)); }
 body {
   font-family: var(--body);

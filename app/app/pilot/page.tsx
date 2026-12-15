@@ -48,6 +48,13 @@ export default async function PilotsPage() {
               <label className="grid gap-1.5 font-semibold">Title participants will see
                 <input name="title" className="field font-normal" placeholder="e.g. Straight lines and slope" maxLength={80} />
               </label>
+              <p className="text-sm text-muted">
+                <strong className="text-ink">What participants get:</strong> each one gets a private copy of this map and of the text Rootmap extracted from this subject&apos;s notes, so their lessons can quote it. They never get your PDF files. Only use notes you&apos;re allowed to share with them.
+              </p>
+              <label className="flex items-start gap-2 text-sm font-semibold">
+                <input type="checkbox" name="shareOk" required className="mt-1 size-4 accent-[var(--ink)]" />
+                I&apos;m allowed to share this subject&apos;s notes with the participants.
+              </label>
               <button className="btn btn-primary justify-self-start">Create pilot</button>
             </form>
           )}

@@ -21,7 +21,7 @@ export async function runFor(pilotId: string, userId: string): Promise<RunRow | 
   return (data as RunRow | null) ?? null;
 }
 
-export async function updateRun(runId: string, patch: Partial<{ stage: Stage; pre: Score; post: Score; target_node: string; root_node: string | null; root_name: string | null; confident_misconceptions: string[]; feedback: Feedback; completed_at: string }>) {
+export async function updateRun(runId: string, patch: Partial<{ stage: Stage; pre: Score; post: Score; target_node: string | null; root_node: string | null; root_name: string | null; confident_misconceptions: string[]; feedback: Feedback; completed_at: string }>) {
   const { error } = await createAdminSupabase().from("pilot_runs").update(patch).eq("id", runId);
   if (error) throw error;
 }

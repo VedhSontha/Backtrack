@@ -13,6 +13,12 @@ export interface RCState {
   results: Record<string, NodeResult>;
   pendingFollowUp: string | null;
   confidentMisconceptions: string[];
+  /** Concepts answered wrong once and right on the follow-up: a slip, worth checking underneath. */
+  slips: string[];
+  /** Concepts whose first answer was wrong (internal: tells a slip from a guess on the follow-up). */
+  firstWasWrong?: string[];
+  /** Concepts answered right but with a guess somewhere: uncertainty, not a confirmed weakness. */
+  unsure: string[];
   /** Concepts asked about, in order. */
   order: string[];
   skip: string[];
@@ -30,6 +36,8 @@ export function startRun(graph: Graph, targetId: string, opts: { knownGreen?: Se
     results: {},
     pendingFollowUp: null,
     confidentMisconceptions: [],
+    slips: [],
+    unsure: [],
     order: [],
     skip: [...(opts.knownGreen ?? [])].filter((id) => id !== targetId),
     maxNodes: opts.maxNodes ?? 8,
@@ -59,6 +67,8 @@ export function recordAnswer(prev: RCState, graph: Graph, nodeId: string, a: Ans
     results: { ...prev.results },
     order: [...prev.order],
     confidentMisconceptions: [...prev.confidentMisconceptions],
+    slips: [...(prev.slips ?? [])],
+    unsure: [...(prev.unsure ?? [])],
     questions: prev.questions + 1,
   };
   // A correct answer the student was only guessing counts as partly right.
@@ -82,8 +92,15 @@ export function recordAnswer(prev: RCState, graph: Graph, nodeId: string, a: Ans
   };
 
   if (isFollowUp) {
-    if (grade === "correct") s.results[nodeId] = "shaky";
-    else {
+    if (grade === "correct") {
+      s.results[nodeId] = "shaky";
+      // Wrong first, right on the follow-up: a slip that may come from underneath, so keep digging.
+      // Right first (a guess), right again: plain uncertainty about this concept, nothing below to chase.
+      if (prev.firstWasWrong?.includes(nodeId)) {
+        s.slips.push(nodeId);
+        descend();
+      } else s.unsure.push(nodeId);
+    } else {
       s.results[nodeId] = "gap";
       descend();
     }
@@ -94,6 +111,7 @@ export function recordAnswer(prev: RCState, graph: Graph, nodeId: string, a: Ans
     descend();
   } else {
     s.pendingFollowUp = nodeId;
+    if (a.grade !== "correct") s.firstWasWrong = [...(prev.firstWasWrong ?? []), nodeId];
   }
   return finish(s, graph);
 }
@@ -105,19 +123,37 @@ function finish(s: RCState, graph: Graph): RCState {
 }
 
 /**
- * The root cause: the most foundational gap whose own prerequisites are all understood (or known).
+ * The root cause: the most foundational confirmed gap whose own prerequisites are all understood (or known).
  * If no gap is fully explained (the question cap was hit), the most foundational gap found.
- * With no gaps at all, the most foundational shaky concept.
+ * Without a confirmed gap there is no root cause: see `outcome` for slips and uncertainty.
  */
 export function findRoot(s: RCState, graph: Graph): string | null {
   const d = depths(graph);
   const ok = (id: string) => s.results[id] === "understood" || s.skip.includes(id);
-  const byDepth = (ids: string[]) => [...ids].sort((a, b) => (d[a] ?? 0) - (d[b] ?? 0) || s.order.indexOf(a) - s.order.indexOf(b));
-
   const gaps = s.order.filter((id) => s.results[id] === "gap");
   const explained = gaps.filter((id) => prerequisitesOf(graph, id).every(ok));
-  if (explained.length) return byDepth(explained)[0];
-  if (gaps.length) return byDepth(gaps)[0];
-  const shaky = s.order.filter((id) => s.results[id] === "shaky");
-  return shaky.length ? byDepth(shaky)[0] : null;
+  const pool = explained.length ? explained : gaps;
+  return pool.length ? byDepth(pool, d, s.order)[0] : null;
+}
+
+function byDepth(ids: string[], d: Record<string, number>, order: string[]) {
+  return [...ids].sort((a, b) => (d[a] ?? 0) - (d[b] ?? 0) || order.indexOf(a) - order.indexOf(b));
+}
+
+export type Outcome =
+  | { kind: "gap"; nodeId: string }
+  | { kind: "slip"; nodeId: string }
+  | { kind: "unsure"; nodeIds: string[] }
+  | { kind: "clear" };
+
+/** What a finished diagnosis can honestly claim, from strongest evidence to weakest. */
+export function outcome(s: RCState, graph: Graph): Outcome {
+  const root = findRoot(s, graph);
+  if (root) return { kind: "gap", nodeId: root };
+  const d = depths(graph);
+  const slips = (s.slips ?? []).filter((id) => s.results[id] === "shaky");
+  if (slips.length) return { kind: "slip", nodeId: byDepth(slips, d, s.order)[0] };
+  const unsure = (s.unsure ?? []).filter((id) => s.results[id] === "shaky");
+  if (unsure.length) return { kind: "unsure", nodeIds: byDepth(unsure, d, s.order) };
+  return { kind: "clear" };
 }

@@ -25,6 +25,9 @@ describe("weakestNode", () => {
   it("picks the concept with the most wrong answers", () => {
     expect(weakestNode(test6, { "1": 0, "2": 0, "3": 0, "4": 1, "5": 0, "6": 0 }, { slope: 2, fractions: 0 })).toBe("fractions");
   });
+  it("names no weak concept after a perfect pre-test", () => {
+    expect(weakestNode(test6, { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0 }, { slope: 2, fractions: 0 })).toBeNull();
+  });
   it("breaks ties by the more foundational concept", () => {
     expect(weakestNode(test6, { "1": 1, "4": 1, "2": 0, "3": 0, "5": 0, "6": 0 }, { slope: 2, fractions: 0 })).toBe("fractions");
   });

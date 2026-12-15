@@ -81,8 +81,8 @@ export function NextMoveHero({ map, move }: { map: HeroMap | null; move: NextMov
   return (
     <section aria-labelledby="move-h" className="relative isolate overflow-clip bg-sand text-ink">
       <Contours />
-      <div className="px-5 md:px-10 pt-8 pb-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center">
-        <div>
+      <div className="px-5 md:px-10 pt-8 pb-10 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center">
+        <div className="min-w-0">
           <h1 id="move-h" className="font-display text-[clamp(40px,5.6vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">{c.title}</h1>
           <p className="mt-3 text-lg text-ink-2 max-w-[32em]"><strong className="text-ink">{c.kicker}.</strong> {c.line}</p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -97,7 +97,7 @@ export function NextMoveHero({ map, move }: { map: HeroMap | null; move: NextMov
           )}
         </div>
         {map && (
-          <div>
+          <div className="min-w-0">
           <div className="rounded-[24px] bg-night ring-1 ring-white/10 overflow-hidden">
             {draw3D ? (
               <Map3D nodes={map.graph.nodes} links={map.graph.links} mastery={map.mastery} selectedId={focus} height={420} />

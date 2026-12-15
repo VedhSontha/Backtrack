@@ -10,12 +10,13 @@ import { memoryText } from "@/lib/rootcause/mcq";
 export async function submitReview(input: { mapId: string; nodeId: string; ok: boolean; misconception?: { tag: string; text: string } }) {
   const supabase = await createServerSupabase();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return;
+  if (!auth.user) throw new Error("You're signed out, so this wasn't saved.");
   const { data: prev } = await supabase.from("mastery").select("review_step").eq("map_id", input.mapId).eq("node_id", input.nodeId).maybeSingle();
   const next = afterReview({ review_step: prev?.review_step ?? 0 }, input.ok, new Date());
-  await supabase
+  const { error } = await supabase
     .from("mastery")
     .upsert({ user_id: auth.user.id, map_id: input.mapId, node_id: input.nodeId, updated_at: new Date().toISOString(), ...next }, { onConflict: "user_id,map_id,node_id" });
+  if (error) throw new Error("Couldn't save your review.");
   if (!input.ok && input.misconception?.tag)
     await addMemory({ kind: "misconception", mapId: input.mapId, nodeId: input.nodeId, text: memoryText(input.misconception.tag, input.misconception.text) });
   revalidatePath("/app");
