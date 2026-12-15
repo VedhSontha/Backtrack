@@ -5,8 +5,9 @@ import { supabaseEnv } from "./env";
 
 /** Per-request Supabase client for server components, server actions and route handlers. */
 export async function createServerSupabase() {
-  const { url, anon } = supabaseEnv();
+  // Read cookies first: it marks the route as per-request, so builds never try to prerender it.
   const cookieStore = await cookies();
+  const { url, anon } = supabaseEnv();
   return createServerClient(url, anon, {
     cookies: {
       getAll: () => cookieStore.getAll(),
