@@ -50,6 +50,15 @@ function makeLabel(text: string): THREE.Sprite {
   return sprite;
 }
 
+/** Camera moves are decoration: never let one break the page. */
+function safely(fn: () => void) {
+  try {
+    fn();
+  } catch (e) {
+    console.warn("Map camera move failed", e);
+  }
+}
+
 export default function Map3DInner({ nodes, links, mastery, selectedId, highlight, onSelect, handleRef, height = 560 }: Map3DProps) {
   const fg = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
@@ -109,7 +118,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       if (!n || n.x === undefined || !fg.current) return;
       const dist = 140;
       const r = 1 + dist / Math.max(1, Math.hypot(n.x ?? 0, n.y ?? 0, n.z ?? 0));
-      fg.current.cameraPosition({ x: (n.x ?? 0) * r, y: (n.y ?? 0) * r + 20, z: (n.z ?? 0) * r }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, 1200);
+      safely(() => fg.current?.cameraPosition({ x: (n.x ?? 0) * r, y: (n.y ?? 0) * r + 20, z: (n.z ?? 0) * r }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, 1200));
     },
     pulse(id) {
       const v = visuals.current.get(id);
@@ -124,7 +133,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       requestAnimationFrame(step);
     },
     fit() {
-      fg.current?.zoomToFit(800, 40);
+      safely(() => fg.current?.zoomToFit(800, 40));
     },
   }));
 
@@ -145,7 +154,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         dagMode="bu"
         dagLevelDistance={40}
         cooldownTicks={140}
-        onEngineStop={() => fg.current?.zoomToFit(600, 50)}
+        onEngineStop={() => safely(() => fg.current?.zoomToFit(600, 50))}
         enableNodeDrag={false}
         nodeLabel={(n) => `<b>${n.name}</b><br/><span style="opacity:.8">${n.summary.replace(/</g, "&lt;")}</span>`}
         nodeThreeObject={(n: GNode) => {

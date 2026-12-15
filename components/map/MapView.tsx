@@ -71,7 +71,7 @@ export function MapView({
     const m: Record<string, Mastery> = { ...mastery, [rootOk]: "green" };
     for (const id of opened) if (m[id] === "gap") m[id] = "untested";
     return m;
-  }, [after, rootOk, mastery]);
+  }, [after, rootOk, mastery, opened]);
   const highlight = after && rootOk ? [rootOk, ...opened] : path.length ? path : null;
 
   function select(id: string) {
