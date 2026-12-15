@@ -17,6 +17,9 @@ export async function createPilot(form: FormData): Promise<void> {
   const mapId = String(form.get("mapId") ?? "");
   const title = String(form.get("title") ?? "").trim().slice(0, 80) || "Rootmap pilot";
   const supabase = await createServerSupabase();
+  // Only your own maps (row-level security): participants get an admin-made copy of this map.
+  const { data: own } = await supabase.from("maps").select("id").eq("id", mapId).eq("user_id", user.id).maybeSingle();
+  if (!own) throw new Error("Choose one of your own maps.");
   let id: string | null = null;
   for (let i = 0; i < 4 && !id; i++) {
     const { data, error } = await supabase.from("pilots").insert({ user_id: user.id, map_id: mapId, title, code: pilotCode() }).select("id").single();
