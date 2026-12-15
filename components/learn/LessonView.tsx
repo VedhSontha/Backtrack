@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Lightbulb, Loader2, RotateCcw } from "lucide-react";
+import type { LessonOut } from "@/lib/ai/schemas";
+import { nextStepAfter } from "@/lib/flow";
+import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
+import { QuestionCard, type QuestionResult } from "./QuestionCard";
+import { NextStepBar } from "./NextStepBar";
+
+type Lesson = LessonOut;
+
+async function fetchLesson(mapId: string, nodeId: string): Promise<Lesson> {
+  const res = await fetch("/api/ai/lesson", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId, nodeId }) });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error ?? "Couldn't write the lesson.");
+  return body;
+}
+
+export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean }) {
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [phase, setPhase] = useState<"read" | "check" | "done">("read");
+  const [results, setResults] = useState<QuestionResult[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    load(mapId, nodeId)
+      .then((l) => !cancelled && setLesson(l))
+      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Couldn't write the lesson."));
+    return () => {
+      cancelled = true;
+    };
+  }, [mapId, nodeId, load, attempt]);
+
+  function onCheck(r: QuestionResult) {
+    const all = [...results, r];
+    setResults(all);
+    if (lesson && all.length >= lesson.check.length) {
+      setPhase("done");
+      const score = all.filter((x) => x.correct && x.confidence !== "guess").length;
+      if (persist)
+        recordOutcome({
+          mapId,
+          nodeId,
+          mastery: score >= 2 ? "amber" : null,
+          ifCurrentIn: ["gap", "untested"],
+          misconceptions: all.filter((x) => !x.correct).map((x) => ({ tag: x.chosen.misconceptionTag, text: x.chosen.misconception })),
+          session: `Lesson on ${nodeName}: ${score}/${all.length} checks`,
+        }).catch(() => {});
+    }
+  }
+
+  if (error)
+    return (
+      <div role="alert" className="card p-6 grid gap-3 max-w-2xl">
+        <p className="font-semibold">{error}</p>
+        <button className="btn btn-soft justify-self-start" onClick={() => { setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+      </div>
+    );
+  if (!lesson)
+    return (
+      <div className="card p-8 grid place-items-center gap-3 max-w-2xl" role="status">
+        <Loader2 className="animate-spin" aria-hidden />
+        <p className="font-semibold">Writing a lesson on {nodeName} from your notes…</p>
+      </div>
+    );
+
+  const score = results.filter((x) => x.correct && x.confidence !== "guess").length;
+  return (
+    <div className="grid gap-5 max-w-3xl">
+      <section className="print-card p-6 sm:p-8" aria-labelledby="key-h">
+        <p id="key-h" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><Lightbulb size={16} aria-hidden /> The key idea</p>
+        <p className="mt-2 font-display text-[clamp(22px,3vw,30px)] font-extrabold leading-tight">{lesson.keyIdea}</p>
+      </section>
+      <section className="card p-6 grid gap-3 text-[1.05rem] leading-relaxed" aria-label="Explanation">
+        {lesson.explanation.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
+        {lesson.cites.length > 0 && <p className="text-sm text-muted">From your notes · p. {lesson.cites.join(", ")}</p>}
+      </section>
+      <section className="card p-6" aria-labelledby="ex-h">
+        <h2 id="ex-h" className="text-xl font-extrabold">Worked example</h2>
+        <ol className="mt-3 grid gap-2">
+          {lesson.workedExample.split("\n").filter((l) => l.trim()).map((l, i) => (
+            <li key={i} className="flex gap-3"><span className="grid place-items-center size-7 shrink-0 rounded-full bg-paper-2 text-sm font-bold">{i + 1}</span><span className="pt-0.5 whitespace-pre-wrap">{l.replace(/^\s*(step\s*)?\d+[.):]\s*/i, "")}</span></li>
+          ))}
+        </ol>
+      </section>
+
+      {phase === "read" && <button className="btn btn-primary justify-self-start" onClick={() => setPhase("check")}>I&apos;m ready: check me</button>}
+      {phase === "check" && lesson.check[results.length] && (
+        <QuestionCard key={results.length} label={`Quick check ${results.length + 1} of ${lesson.check.length}`} question={lesson.check[results.length]} onDone={onCheck} />
+      )}
+      {phase === "done" && (
+        <>
+          <div className="card p-5" role="status">
+            <p className="font-display text-2xl font-extrabold">{score} of {lesson.check.length} confidently right</p>
+            <p className="text-muted mt-1">{score >= 2 ? "Good. Now prove it: explain it to a classmate in your own words." : "Not there yet. Read the explanation again, then retry the checks."}</p>
+            {score < 2 && <button className="btn btn-soft btn-sm mt-3" onClick={() => { setResults([]); setPhase("read"); }}><RotateCcw size={16} aria-hidden /> Read again</button>}
+          </div>
+          {score >= 2 && <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "lesson", nodeId })} nodeName={nodeName} target={target} note="Explaining it is the best test of understanding." />}
+        </>
+      )}
+    </div>
+  );
+}

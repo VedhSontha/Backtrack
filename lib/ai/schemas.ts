@@ -50,3 +50,53 @@ export const LessonSchema = z.object({
   check: z.array(MCQ).length(3).describe("three quick check questions, easy to medium"),
 });
 export type LessonOut = z.infer<typeof LessonSchema>;
+
+export const TeachReplySchema = z.object({
+  reply: z.string().max(500).describe("the classmate's next message: one short question or reaction"),
+});
+
+export const TeachReportSchema = z.object({
+  good: z.array(z.string().max(200)).max(5).describe("things the student explained correctly"),
+  skipped: z.array(z.string().max(200)).max(5).describe("important parts they left out"),
+  wrong: z
+    .array(
+      z.object({
+        claim: z.string().max(240).describe("what the student said that is wrong"),
+        fix: z.string().max(300).describe("the correct idea, kindly"),
+        misconceptionTag: z.string().max(40),
+        page: z.number().int().describe("page of the notes that explains it, or 0"),
+      }),
+    )
+    .max(5),
+  verdict: z.enum(["correct", "partial", "wrong"]).describe("correct = sound and complete enough to teach a classmate; partial = right idea with gaps; wrong = a core misconception"),
+  summary: z.string().max(300).describe("one or two encouraging, honest sentences"),
+});
+export type TeachReport = z.infer<typeof TeachReportSchema>;
+
+export const FlawSchema = z.object({
+  problem: z.string().max(500),
+  steps: z
+    .array(
+      z.object({
+        text: z.string().max(300),
+        flawed: z.boolean(),
+        misconceptionTag: z.string().max(40).describe("empty for a correct step"),
+        misconception: z.string().max(200).describe("the mistaken belief behind a flawed step; empty for a correct step"),
+        fix: z.string().max(300).describe("the corrected step; empty for a correct step"),
+      }),
+    )
+    .min(4)
+    .max(8),
+});
+
+export const XraySchema = z.object({
+  readable: z.boolean().describe("false if the photo has no legible working"),
+  lines: z.array(z.string().max(300)).max(20).describe("the student's working, transcribed line by line"),
+  brokenLine: z.number().int().describe("index (0-based) of the first line where the reasoning goes wrong, or -1 if it is all correct"),
+  nodeId: z.string().max(60).describe("id of the concept from the list that the mistake is really about, or empty if none fits"),
+  misconceptionTag: z.string().max(40),
+  misconception: z.string().max(240).describe("the mistaken belief that explains the error"),
+  explanation: z.string().max(600).describe("why that line is wrong, in plain words"),
+  correctedLine: z.string().max(300),
+});
+export type XrayOut = z.infer<typeof XraySchema>;
