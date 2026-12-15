@@ -13,7 +13,7 @@ import { NextStepBar } from "./NextStepBar";
 
 type Call = (body: { turns: Turn[]; finish?: boolean }) => Promise<{ reply?: string; report?: TeachReport }>;
 
-export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; call?: Call; persist?: boolean }) {
+export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; call?: Call; persist?: boolean; onComplete?: () => void }) {
   const { lang } = useLang();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -112,7 +112,11 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
             </ul>
           </section>
         )}
-        <NextStepBar mapId={mapId} step={step} nodeName={nodeName} target={target} note={step.feature === "flaw" ? "Can you catch mistakes others make with it?" : "Let's go over it once more."} />
+        {onComplete ? (
+          <button className="btn btn-primary justify-self-start" onClick={onComplete}>Continue</button>
+        ) : (
+          <NextStepBar mapId={mapId} step={step} nodeName={nodeName} target={target} note={step.feature === "flaw" ? "Can you catch mistakes others make with it?" : "Let's go over it once more."} />
+        )}
       </div>
     );
   }

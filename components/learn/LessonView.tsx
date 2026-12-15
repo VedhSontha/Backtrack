@@ -17,7 +17,7 @@ async function fetchLesson(mapId: string, nodeId: string): Promise<Lesson> {
   return body;
 }
 
-export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean }) {
+export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean; onComplete?: () => void }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -96,9 +96,10 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
           <div className="card p-5" role="status">
             <p className="font-display text-2xl font-extrabold">{score} of {lesson.check.length} confidently right</p>
             <p className="text-muted mt-1">{score >= 2 ? "Good. Now prove it: explain it to a classmate in your own words." : "Not there yet. Read the explanation again, then retry the checks."}</p>
+            {onComplete && <button className="btn btn-primary btn-sm mt-3 mr-2" onClick={onComplete}>Continue</button>}
             {score < 2 && <button className="btn btn-soft btn-sm mt-3" onClick={() => { setResults([]); setPhase("read"); }}><RotateCcw size={16} aria-hidden /> Read again</button>}
           </div>
-          {score >= 2 && <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "lesson", nodeId })} nodeName={nodeName} target={target} note="Explaining it is the best test of understanding." />}
+          {score >= 2 && !onComplete && <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "lesson", nodeId })} nodeName={nodeName} target={target} note="Explaining it is the best test of understanding." />}
         </>
       )}
     </div>

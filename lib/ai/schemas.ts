@@ -100,3 +100,20 @@ export const XraySchema = z.object({
   correctedLine: z.string().max(300),
 });
 export type XrayOut = z.infer<typeof XraySchema>;
+
+const PilotItem = z.object({
+  prompt: z.string().max(400),
+  options: z.array(z.string().max(160)).length(4),
+  answer: z.number().int().min(0).max(3).describe("index of the single correct option"),
+});
+export const PilotTestsSchema = z.object({
+  pairs: z
+    .array(
+      z.object({
+        nodeId: z.string().max(60).describe("id of the concept this pair tests, exactly as listed"),
+        a: PilotItem.describe("question for test A"),
+        b: PilotItem.describe("a different question of the same difficulty on the same idea, for test B"),
+      }),
+    )
+    .length(6),
+});

@@ -36,6 +36,7 @@ export function RootCauseRunner({
   initialTarget,
   loadQuestions = fetchDiagnostic,
   persist = true,
+  onComplete,
 }: {
   mapId: string;
   subjectId: string;
@@ -47,6 +48,8 @@ export function RootCauseRunner({
   loadQuestions?: (mapId: string, nodeId: string) => Promise<Diag>;
   /** Save results to the account (off in previews). */
   persist?: boolean;
+  /** Pilot mode: replaces the next-step links with one Continue button. */
+  onComplete?: (r: { root: string | null; rootName: string | null; confident: string[] }) => void;
 }) {
   const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
   const [target, setTarget] = useState<string | null>(initialTarget && graph.nodes.some((n) => n.id === initialTarget) ? initialTarget : null);
@@ -214,6 +217,12 @@ export function RootCauseRunner({
               </div>
             )}
 
+            {onComplete ? (
+              <button className="btn btn-primary justify-self-start" onClick={() => onComplete({ root: state.root, rootName: state.root ? name(state.root) : null, confident: state.confidentMisconceptions.map(name) })}>
+                Continue
+              </button>
+            ) : (
+            <>
             {path.length > 1 && (
               <section className="card p-5" aria-labelledby="path-h">
                 <h3 id="path-h" className="text-xl font-extrabold">Your way back</h3>
@@ -255,6 +264,8 @@ export function RootCauseRunner({
             <button className="btn btn-ghost justify-self-start" onClick={() => { loaded.current.clear(); setDiag({}); setNotes({}); setState(null); setTarget(null); }}>
               <Search size={16} aria-hidden /> Diagnose something else
             </button>
+            </>
+            )}
           </div>
         )}
       </div>

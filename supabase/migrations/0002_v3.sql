@@ -42,6 +42,8 @@ create table if not exists public.pilot_runs (
   participant_label text not null,
   user_id uuid not null references auth.users on delete cascade,
   participant_map_id uuid references public.maps on delete set null,
+  stage text not null default 'pre' check (stage in ('pre','diagnose','lesson','teach','post','feedback','done')),
+  target_node text,
   pre jsonb,
   post jsonb,
   root_node text,
