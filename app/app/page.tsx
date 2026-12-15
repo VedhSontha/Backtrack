@@ -11,6 +11,8 @@ import { ProgressRing } from "@/components/ui/ProgressRing";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
 import { TodayTodos } from "@/components/dashboard/TodayTodos";
 import { GuestBanner } from "@/components/dashboard/GuestBanner";
+import { ReviewsDue } from "@/components/dashboard/ReviewsDue";
+import { loadDueReviews } from "@/lib/db/reviews";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -22,10 +24,11 @@ function greeting() {
 export default async function Dashboard() {
   const user = await requireUser("/app");
   const supabase = await createServerSupabase();
-  const [{ data: subjects }, { data: events }, { data: todos }] = await Promise.all([
+  const [{ data: subjects }, { data: events }, { data: todos }, due] = await Promise.all([
     supabase.from("subjects").select("id, name, color, icon, topics(status), maps(id)").order("created_at"),
     supabase.from("events").select("id, subject_id, kind, title, starts_at").gte("starts_at", isoDaysAgo(1)).order("starts_at").limit(20),
     supabase.from("todos").select("id, title, due_date, subject_id, topic_id, done, created_at").eq("done", false).order("due_date", { nullsFirst: false }).limit(8),
+    loadDueReviews(),
   ]);
   const subs = subjects ?? [];
   const exams = nextExams((events ?? []) as EventRow[], new Date(), 3);
@@ -44,6 +47,7 @@ export default async function Dashboard() {
           <ScanSearch size={18} aria-hidden /> X-ray a mistake
         </Link>
       </header>
+      <ReviewsDue due={due} />
 
       <div className="mt-8 grid gap-5 lg:grid-cols-3">
         <section aria-labelledby="next-h" className="lg:col-span-1 rounded-[var(--radius)] bg-forest text-paper p-6 relative overflow-clip isolate">

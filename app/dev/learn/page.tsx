@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LessonView } from "@/components/learn/LessonView";
 import { TeachBack } from "@/components/learn/TeachBack";
 import { FindTheFlaw } from "@/components/learn/FindTheFlaw";
+import { ReviewRunner } from "@/components/learn/ReviewRunner";
 
 // Development-only preview of the learning screens with sample data (no AI, nothing saved).
 const opt = (text: string, correct: boolean, tag = "") => ({ text, correct, misconceptionTag: tag, misconception: tag ? `Believes ${tag.replace(/-/g, " ")}.` : "" });
@@ -17,13 +18,18 @@ const lesson = {
 };
 
 const loadSample = async () => lesson;
+const loadReview = async () => check(1);
+const due = [
+  { mapId: "demo", nodeId: "slope", name: "Slope", mapTitle: "Calculus", step: 0 },
+  { mapId: "demo", nodeId: "fractions", name: "Fractions", mapTitle: "Calculus", step: 2 },
+];
 
 export default function DevLearn() {
-  const [tab, setTab] = useState<"lesson" | "teach" | "flaw">("lesson");
+  const [tab, setTab] = useState<"lesson" | "teach" | "flaw" | "review">("lesson");
   if (process.env.NODE_ENV === "production") return null;
   return (
     <main id="main" className="p-6 bg-paper min-h-dvh grid gap-4 content-start">
-      <div className="flex gap-2">{(["lesson", "teach", "flaw"] as const).map((t) => <button key={t} className={`btn btn-sm ${tab === t ? "btn-primary" : "btn-soft"}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="flex gap-2">{(["lesson", "teach", "flaw", "review"] as const).map((t) => <button key={t} className={`btn btn-sm ${tab === t ? "btn-primary" : "btn-soft"}`} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === "lesson" && <LessonView mapId="demo" nodeId="slope" nodeName="Slope" persist={false} load={loadSample} />}
       {tab === "teach" && (
         <TeachBack
@@ -35,6 +41,7 @@ export default function DevLearn() {
           }}
         />
       )}
+      {tab === "review" && <ReviewRunner due={due} load={loadReview} persist={false} />}
       {tab === "flaw" && (
         <FindTheFlaw
           mapId="demo" nodeId="slope" nodeName="Slope" persist={false}
