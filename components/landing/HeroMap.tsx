@@ -9,7 +9,7 @@ import { MASTERY_COLOR } from "@/lib/mastery";
 const PATH = recoveryPath(demoGraph, "fractions", "chain-rule");
 
 function stillOnly(): boolean {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce") return true;
   try {
     const c = document.createElement("canvas");
     return !(c.getContext("webgl2") || c.getContext("webgl"));
@@ -27,7 +27,7 @@ function StillMap() {
         const n = demoGraph.nodes.find((x) => x.id === id)!;
         const m = demoMastery[id] ?? "untested";
         return (
-          <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 text-[#e1ebdf]" style={{ marginLeft: `${i * 14}px` }}>
+          <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3 text-[#ece2d0]" style={{ marginLeft: `${i * 14}px` }}>
             <span className="size-3 rounded-full" style={{ background: MASTERY_COLOR[m] }} aria-hidden />
             <span className="font-bold">{n.name}</span>
           </li>
@@ -40,7 +40,7 @@ function StillMap() {
 export function HeroMap() {
   const still = useSyncExternalStore(noop, stillOnly, () => true);
   return (
-    <div className="relative rounded-[28px] bg-night shadow-[0_30px_70px_#041d1966] ring-1 ring-white/10 overflow-hidden">
+    <div className="relative rounded-[28px] bg-night shadow-[0_30px_70px_#1a0b2266] ring-1 ring-white/10 overflow-hidden">
       {still ? (
         <StillMap />
       ) : (

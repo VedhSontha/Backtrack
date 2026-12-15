@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Wordmark } from "@/components/brand/Logo";
+import { Contours } from "@/components/landing/Contours";
+import { TryDiagnosis } from "@/components/try/TryDiagnosis";
+
+export const metadata: Metadata = { title: "Try a live diagnosis", description: "Find the root cause behind a calculus topic you're stuck on. No account, no upload." };
+
+export default function TryPage() {
+  return (
+    <main id="main" className="min-h-dvh bg-paper">
+      <section className="relative isolate overflow-clip bg-plum text-paper">
+        <Contours />
+        <header className="flex items-center justify-between gap-4 px-5 md:px-10 py-5">
+          <Link href="/" aria-label="Rootmap home"><Wordmark /></Link>
+          <Link href="/login" className="btn btn-ghost-dark btn-sm">Use my own notes</Link>
+        </header>
+        <div className="px-5 md:px-10 pt-4 pb-12 max-w-3xl">
+          <p className="chip bg-mint rotate-[-2deg]">Sample subject · differential calculus</p>
+          <h1 className="mt-4 font-display text-[clamp(36px,5.4vw,64px)] font-extrabold leading-[0.98] tracking-[-0.04em]">Try a live diagnosis</h1>
+          <p className="mt-3 text-lg text-[#ece2d0] max-w-[34em]">
+            Pick the topic that feels hardest. Answer a few questions and tap how sure you are. Rootmap digs down only where you&apos;re shaky and finds the missing foundation. About 2 minutes, no account.
+          </p>
+        </div>
+      </section>
+      <div className="px-5 md:px-10 py-8">
+        <TryDiagnosis />
+        <p className="mt-6 text-sm text-muted max-w-2xl">These sample questions are written in advance, so this demo is instant and nothing is saved. With your own notes, Rootmap writes questions for your material.</p>
+      </div>
+    </main>
+  );
+}

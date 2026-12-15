@@ -18,8 +18,8 @@ export function LogoMark({ size = 36, className, animate = false, title = "Rootm
         <path d="M24 24 C24 30 33 29 35 36" />
         <path d="M24 24 V39" />
       </g>
-      <circle cx="24" cy="11" r="6.5" fill="var(--sun)" stroke="currentColor" strokeWidth="2.6" className="logo-node logo-top" />
-      <circle cx="13" cy="37.5" r="4" fill="var(--orange)" className="logo-node" />
+      <circle cx="24" cy="11" r="6.5" fill="var(--mint)" stroke="currentColor" strokeWidth="2.6" className="logo-node logo-top" />
+      <circle cx="13" cy="37.5" r="4" fill="var(--indigo-soft)" className="logo-node" />
       <circle cx="35" cy="37.5" r="4" fill="currentColor" className="logo-node" />
       <circle cx="24" cy="41" r="3.2" fill="currentColor" className="logo-node" />
     </svg>

@@ -44,7 +44,7 @@ export default function DevLearn() {
       {tab === "review" && <ReviewRunner due={due} load={loadReview} persist={false} />}
       {tab === "flaw" && (
         <FindTheFlaw
-          mapId="demo" nodeId="slope" nodeName="Slope" persist={false}
+          mapId="demo" nodeId="slope" nodeName="Slope" persist={false} target="chain-rule" targetName="Chain rule" opens={["Rate of change", "Secant lines", "Tangent lines"]}
           api={{
             create: async () => ({ roundId: "r1", problem: "Find the slope of the line through (2, 3) and (6, 11).", flawCount: 1, steps: [{ id: "s1", text: "Rise = 11 - 3 = 8" }, { id: "s2", text: "Run = 6 - 2 = 4" }, { id: "s3", text: "Slope = run / rise = 4 / 8" }, { id: "s4", text: "Slope = 0.5" }] }),
             grade: async (_r, picked) => ({ hits: picked.filter((p) => p === "s3"), misses: picked.includes("s3") ? [] : ["s3"], falsePicks: picked.filter((p) => p !== "s3"), passed: picked.length === 1 && picked[0] === "s3", fixes: [{ id: "s3", text: "", misconceptionTag: "run-over-rise", misconception: "Slope is run divided by rise.", fix: "Slope = rise / run = 8 / 4 = 2" }] }),

@@ -69,7 +69,7 @@ export const EventDialog = forwardRef<EventDialogHandle, { subjects: Subject[] }
             {(["exam", "quiz", "deadline"] as const).map((k) => (
               <label key={k} className="cursor-pointer">
                 <input type="radio" name="kind" className="peer sr-only" checked={kind === k} onChange={() => setKind(k)} />
-                <span className="chip min-h-10 px-4 capitalize peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#1684ff]">{k}</span>
+                <span className="chip min-h-10 px-4 capitalize peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#5b61f0]">{k}</span>
               </label>
             ))}
           </fieldset>

@@ -56,8 +56,8 @@ export function QuestionCard({
           return (
             <label
               key={i}
-              className={`flex items-center gap-3 min-h-13 rounded-2xl border-2 px-4 py-2.5 cursor-pointer transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[#1684ff] ${
-                state === "right" ? "border-m-green bg-m-green/15" : state === "wrong" ? "border-m-gap bg-m-gap/10" : state === "picked" ? "border-ink bg-sun/30" : "border-line bg-paper hover:border-ink/50"
+              className={`flex items-center gap-3 min-h-13 rounded-2xl border-2 px-4 py-2.5 cursor-pointer transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[#5b61f0] ${
+                state === "right" ? "border-m-green bg-m-green/15" : state === "wrong" ? "border-m-gap bg-m-gap/10" : state === "picked" ? "border-ink bg-mint/30" : "border-line bg-paper hover:border-ink/50"
               }`}
             >
               <input type="radio" name={`${id}-opt`} value={i} aria-label={`${String.fromCharCode(65 + i)}: ${o.text}`} className="sr-only" checked={pick === i} onChange={() => setPick(i)} />
@@ -79,7 +79,7 @@ export function QuestionCard({
             {CONF.map((c) => (
               <label key={c.id} className="cursor-pointer">
                 <input type="radio" name={`${id}-conf`} value={c.id} aria-label={`${c.label}: ${c.hint}`} className="peer sr-only" checked={conf === c.id} onChange={() => setConf(c.id)} />
-                <span className="grid min-h-13 place-items-center rounded-2xl border-2 border-line bg-paper px-2 py-1.5 text-center peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#1684ff]">
+                <span className="grid min-h-13 place-items-center rounded-2xl border-2 border-line bg-paper px-2 py-1.5 text-center peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#5b61f0]">
                   <span className="font-bold">{c.label}</span>
                   <span className="text-xs opacity-75">{c.hint}</span>
                 </span>

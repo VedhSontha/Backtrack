@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Drop in your notes and Rootmap turns them into a 3D map of what you need to know first, then finds the real gap behind what you're stuck on.",
 };
 
-export const viewport: Viewport = { themeColor: "#183f36" };
+export const viewport: Viewport = { themeColor: "#2b1838" };
 
 // Runs before paint: skip the intro if already seen this tab session, and apply saved reading prefs.
 const prePaint = `try{var d=document.documentElement;if(sessionStorage.getItem('rootmap.seenIntro'))d.dataset.intro='seen';var p=JSON.parse(localStorage.getItem('rootmap.prefs')||'{}');if(p.font)d.dataset.font=p.font;if(p.motion)d.dataset.motion=p.motion;if(p.scale)d.style.setProperty('--text-scale',p.scale);}catch(e){}`;

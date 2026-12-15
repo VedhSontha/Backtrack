@@ -7,6 +7,7 @@ import type { Graph, Mastery } from "@/lib/graph/types";
 import { nextStep, recordAnswer, startRun, type NodeResult, type RCState } from "@/lib/rootcause/engine";
 import type { MCQ } from "@/lib/rootcause/mcq";
 import { estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { depths } from "@/lib/graph/dag";
 import { nextStepAfter } from "@/lib/flow";
 import { saveNodeResult, saveSession } from "@/app/app/map/[id]/learn-actions";
 import { createTodos } from "@/app/app/planner/actions";
@@ -37,6 +38,7 @@ export function RootCauseRunner({
   loadQuestions = fetchDiagnostic,
   persist = true,
   onComplete,
+  demoActions,
 }: {
   mapId: string;
   subjectId: string;
@@ -50,8 +52,12 @@ export function RootCauseRunner({
   persist?: boolean;
   /** Pilot mode: replaces the next-step links with one Continue button. */
   onComplete?: (r: { root: string | null; rootName: string | null; confident: string[] }) => void;
+  /** Public demo: no links into an account; these actions replace the next step. */
+  demoActions?: React.ReactNode;
 }) {
   const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
+  // Suggest the most advanced concepts first: that's usually where students feel stuck.
+  const levels = useMemo(() => depths(graph), [graph]);
   const [target, setTarget] = useState<string | null>(initialTarget && graph.nodes.some((n) => n.id === initialTarget) ? initialTarget : null);
   const [query, setQuery] = useState("");
   const [state, setState] = useState<RCState | null>(() => (target ? startRun(graph, target, { knownGreen: new Set(recentGreen) }) : null));
@@ -121,7 +127,7 @@ export function RootCauseRunner({
 
   // ---- pick a concept ----
   if (!state || !target) {
-    const matches = query.trim() ? graph.nodes.filter((n) => n.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : graph.nodes.slice(0, 8);
+    const matches = query.trim() ? graph.nodes.filter((n) => n.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8) : [...graph.nodes].sort((a, b) => (levels[b.id] ?? 0) - (levels[a.id] ?? 0)).slice(0, 8);
     return (
       <div className="card p-6 max-w-2xl grid gap-4">
         <h2 className="text-2xl font-extrabold">What are you stuck on?</h2>
@@ -252,14 +258,18 @@ export function RootCauseRunner({
                 <ol className="mt-3 flex flex-wrap items-center gap-2">
                   {path.map((id, i) => (
                     <li key={id} className="flex items-center gap-2">
-                      <Link href={`/app/map/${mapId}/lesson?node=${encodeURIComponent(id)}&target=${encodeURIComponent(target)}`} className="chip min-h-10 px-3">
-                        <span className="dot" style={{ background: `var(--m-${live[id] ?? "untested"})` }} aria-hidden /> {i + 1}. {name(id)}
-                      </Link>
+                      {demoActions ? (
+                        <span className="chip min-h-10 px-3"><span className="dot" style={{ background: `var(--m-${live[id] ?? "untested"})` }} aria-hidden /> {i + 1}. {name(id)}</span>
+                      ) : (
+                        <Link href={`/app/map/${mapId}/lesson?node=${encodeURIComponent(id)}&target=${encodeURIComponent(target)}`} className="chip min-h-10 px-3">
+                          <span className="dot" style={{ background: `var(--m-${live[id] ?? "untested"})` }} aria-hidden /> {i + 1}. {name(id)}
+                        </Link>
+                      )}
                       {i < path.length - 1 && <span aria-hidden>→</span>}
                     </li>
                   ))}
                 </ol>
-                <div className="mt-4 flex flex-wrap gap-2">
+                {!demoActions && <div className="mt-4 flex flex-wrap gap-2">
                   <Link href={`/app/map/${mapId}?root=${encodeURIComponent(state.root!)}&target=${encodeURIComponent(target)}`} className="btn btn-ghost btn-sm"><Network size={16} aria-hidden /> See before and after on the map</Link>
                   <button
                     className="btn btn-ghost btn-sm"
@@ -275,11 +285,11 @@ export function RootCauseRunner({
                   >
                     <CalendarPlus size={16} aria-hidden /> {planned ? "Added to your planner" : "Add to my planner"}
                   </button>
-                </div>
+                </div>}
               </section>
             )}
 
-            {state.root ? (
+            {demoActions ? demoActions : state.root ? (
               <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "rootcause", root: state.root })} nodeName={name(state.root)} target={target} note="A short lesson built from your own notes." />
             ) : (
               <NextStepBar mapId={mapId} step={{ feature: "teachback", nodeId: target }} nodeName={name(target)} />

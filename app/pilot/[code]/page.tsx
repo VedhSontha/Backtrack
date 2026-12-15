@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Rootmap study", robots: { index: fal
 function Shell({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
     <main id="main" className="min-h-dvh bg-paper">
-      <header className="bg-forest text-paper px-5 md:px-10 py-4 flex items-center justify-between">
+      <header className="bg-plum text-paper px-5 md:px-10 py-4 flex items-center justify-between">
         <Wordmark />
         {label && <span className="chip bg-white/10 text-paper">You are {label}</span>}
       </header>

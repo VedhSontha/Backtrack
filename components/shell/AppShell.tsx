@@ -34,7 +34,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col gap-6 bg-forest text-paper px-5 py-6 sticky top-0 h-dvh">
+      <aside className="hidden lg:flex flex-col gap-6 bg-plum text-paper px-5 py-6 sticky top-0 h-dvh">
         <Link href="/app" className="px-2" aria-label="Rootmap home">
           <Wordmark />
         </Link>
@@ -48,7 +48,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 min-h-11 px-3 rounded-2xl font-semibold transition-colors ${
-                  active ? "bg-sun text-ink" : "text-paper/85 hover:bg-white/10"
+                  active ? "bg-mint text-ink" : "text-paper/85 hover:bg-white/10"
                 }`}
               >
                 <Icon size={19} aria-hidden />
@@ -73,7 +73,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
       </aside>
 
       {/* Mobile top bar */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-forest text-paper px-4 h-14">
+      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-plum text-paper px-4 h-14">
         <Link href="/app" aria-label="Rootmap home">
           <Wordmark />
         </Link>
@@ -92,7 +92,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
       </main>
 
       {/* Mobile dock */}
-      <nav aria-label={t("Main", "मुख्य")} className="lg:hidden fixed bottom-3 inset-x-3 z-30 flex justify-around rounded-[30px] bg-night text-paper p-1.5 shadow-[0_10px_30px_#00171166]">
+      <nav aria-label={t("Main", "मुख्य")} className="lg:hidden fixed bottom-3 inset-x-3 z-30 flex justify-around rounded-[30px] bg-night text-paper p-1.5 shadow-[0_10px_30px_#170b1e66]">
         {DOCK.map((item) => {
           const active = isActive(pathname, item);
           const Icon = item.icon;
@@ -101,7 +101,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-13 flex-1 rounded-3xl text-[11px] font-bold ${active ? "bg-sun text-ink" : "text-paper/80"}`}
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-13 flex-1 rounded-3xl text-[11px] font-bold ${active ? "bg-mint text-ink" : "text-paper/80"}`}
             >
               <Icon size={19} aria-hidden />
               {t(item.en, item.hi).split(" ")[0]}

@@ -50,12 +50,12 @@ export function LoadingScreen() {
         <span className="intro-word">rootmap</span>
       </div>
       <style>{`
-        .intro { position: fixed; inset: 0; z-index: 90; background: var(--forest); color: var(--paper);
+        .intro { position: fixed; inset: 0; z-index: 90; background: var(--plum); color: var(--paper);
           display: grid; place-items: center; animation: introOut .45s var(--swift) 1.05s forwards; }
         html[data-intro="seen"] .intro { display: none; }
         .intro-web { position: absolute; inset: 0; width: 100%; height: 100%; }
-        .intro-web circle { fill: var(--sun); opacity: 0; animation: dotIn .6s var(--swift) forwards; }
-        .intro-web line { stroke: #f7f4e955; stroke-width: .25; stroke-dasharray: 60; stroke-dashoffset: 60;
+        .intro-web circle { fill: var(--mint); opacity: 0; animation: dotIn .6s var(--swift) forwards; }
+        .intro-web line { stroke: #efe5d355; stroke-width: .25; stroke-dasharray: 60; stroke-dashoffset: 60;
           animation: lineIn .6s var(--swift) forwards; vector-effect: non-scaling-stroke; }
         .intro-mark { position: relative; display: grid; justify-items: center; gap: 14px; }
         .intro-mark .logo-roots path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: lineIn .7s var(--swift) .15s forwards; }

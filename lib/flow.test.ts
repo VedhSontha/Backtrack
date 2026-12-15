@@ -31,6 +31,6 @@ describe("stepHref", () => {
   it("links to the feature page for the concept, carrying the original target", () => {
     expect(stepHref("m1", { feature: "lesson", nodeId: "fractions" }, "chain-rule")).toBe("/app/map/m1/lesson?node=fractions&target=chain-rule");
     expect(stepHref("m1", { feature: "review-scheduled", nodeId: "f" })).toBe("/app/map/m1?root=f");
-    expect(stepHref("m1", { feature: "retest", nodeId: "chain-rule" }, "chain-rule")).toBe("/app/map/m1/rootcause?node=chain-rule");
+    expect(stepHref("m1", { feature: "retest", nodeId: "chain-rule" }, "chain-rule")).toBe("/app/map/m1/rootcause?node=chain-rule&step=retest");
   });
 });

@@ -12,7 +12,7 @@ type Subject = { id: string; name: string; color: string };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const KIND_STYLE: Record<string, string> = {
   exam: "bg-m-gap text-white",
-  quiz: "bg-sun text-ink",
+  quiz: "bg-mint text-ink",
   deadline: "bg-ink text-paper",
 };
 
@@ -79,7 +79,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                     onDoubleClick={() => dlg.current?.open({ date: key })}
                     className={`relative min-h-16 sm:min-h-22 rounded-xl p-1.5 text-left align-top transition-colors ${inMonth ? "bg-paper" : "bg-transparent text-muted/60"} ${isSel ? "ring-3 ring-ink" : "hover:bg-paper-2"}`}
                   >
-                    <span className={`grid place-items-center size-7 rounded-full text-sm font-bold ${isToday ? "bg-sun text-ink" : ""}`}>{d.getDate()}</span>
+                    <span className={`grid place-items-center size-7 rounded-full text-sm font-bold ${isToday ? "bg-mint text-ink" : ""}`}>{d.getDate()}</span>
                     <span className="mt-0.5 grid gap-0.5">
                       {evs.slice(0, 2).map((e) => (
                         <span key={e.id} className={`truncate rounded-md px-1 text-[11px] font-bold leading-5 ${KIND_STYLE[e.kind]}`}>{e.title}</span>
@@ -95,7 +95,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
         </div>
         <div className="mt-4 flex flex-wrap gap-3 text-sm text-muted">
           <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-m-gap" aria-hidden /> Exam</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-sun" aria-hidden /> Quiz</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-mint" aria-hidden /> Quiz</span>
           <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-ink" aria-hidden /> Deadline</span>
           <span className="ml-auto">Tip: double-click a day to add something.</span>
         </div>

@@ -107,7 +107,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); void handleFiles(e.dataTransfer.files); }}
-        className={`rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${drag ? "border-ink bg-sun/30" : "border-line bg-paper"}`}
+        className={`rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${drag ? "border-ink bg-mint/30" : "border-line bg-paper"}`}
       >
         <Upload className="mx-auto" aria-hidden />
         <p className="mt-2 font-bold">Drop your notes here</p>
@@ -141,10 +141,10 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
       )}
 
       {steps ? (
-        <ol className="grid gap-2 rounded-2xl bg-forest text-paper p-4" aria-live="polite">
+        <ol className="grid gap-2 rounded-2xl bg-plum text-paper p-4" aria-live="polite">
           {steps.map((s) => (
             <li key={s.label} className={`flex items-center gap-2 ${s.state === "todo" ? "opacity-50" : ""}`}>
-              {s.state === "doing" ? <Loader2 size={16} className="animate-spin text-sun" aria-hidden /> : <span className={`size-2.5 rounded-full ${s.state === "done" ? "bg-m-green" : "bg-white/30"}`} aria-hidden />}
+              {s.state === "doing" ? <Loader2 size={16} className="animate-spin text-mint" aria-hidden /> : <span className={`size-2.5 rounded-full ${s.state === "done" ? "bg-m-green" : "bg-white/30"}`} aria-hidden />}
               {s.label}
               {s.state === "done" && <span className="sr-only"> (done)</span>}
             </li>

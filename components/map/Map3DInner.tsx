@@ -38,9 +38,9 @@ function makeLabel(text: string): THREE.Sprite {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 8;
-  ctx.strokeStyle = "rgba(10,31,27,0.9)";
+  ctx.strokeStyle = "rgba(23,11,30,0.9)";
   ctx.strokeText(text, w / 2, 36);
-  ctx.fillStyle = "#f7f4e9";
+  ctx.fillStyle = "#efe5d3";
   ctx.fillText(text, w / 2, 36);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -148,8 +148,8 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         graphData={data}
         width={width}
         height={height}
-        // The graph library skips colour management for the background, so pass the linear value of #0a1f1b.
-        backgroundColor="#010303"
+        // The graph library skips colour management for the background, so pass the linear value of #170b1e.
+        backgroundColor="#0f0814"
         showNavInfo={false}
         dagMode="bu"
         dagLevelDistance={40}
@@ -174,13 +174,13 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
           visuals.current.set(n.id, { group, sphere, label });
           return group;
         }}
-        linkColor={(l) => (onPath(l) ? "#ffdb64" : "rgba(207,224,212,0.35)")}
+        linkColor={(l) => (onPath(l) ? "#6fe3b4" : "rgba(217,204,189,0.35)")}
         linkWidth={(l) => (onPath(l) ? 1.6 : 0.4 + l.strength * 0.6)}
         linkOpacity={0.6}
         linkDirectionalParticles={(l) => (onPath(l) ? 4 : l.strength > 0.6 ? 1 : 0)}
         linkDirectionalParticleSpeed={0.006}
         linkDirectionalParticleWidth={(l) => (onPath(l) ? 2.4 : 1.2)}
-        linkDirectionalParticleColor={(l) => (onPath(l) ? "#ffdb64" : "#cfe0d4")}
+        linkDirectionalParticleColor={(l) => (onPath(l) ? "#6fe3b4" : "#d9ccbd")}
         onNodeClick={(n) => onSelect?.(n.id)}
       />
     </div>

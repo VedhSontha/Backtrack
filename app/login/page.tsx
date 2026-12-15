@@ -11,15 +11,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const next = safeNext(sp.next);
   return (
     <main id="main" className="min-h-dvh grid lg:grid-cols-[1.05fr_1fr] bg-paper">
-      <section className="relative hidden lg:flex flex-col justify-between bg-forest text-paper p-12 overflow-clip isolate">
+      <section className="relative hidden lg:flex flex-col justify-between bg-plum text-paper p-12 overflow-clip isolate">
         <Link href="/" aria-label="Rootmap home">
           <Wordmark />
         </Link>
         <div className="max-w-md">
-          <p className="font-display text-[clamp(40px,4.4vw,64px)] font-extrabold leading-[0.98] tracking-[-0.045em] -rotate-2 origin-bottom-left [text-shadow:-2px_3px_#476e5b,-4px_6px_#102e25]">
+          <p className="font-display text-[clamp(40px,4.4vw,64px)] font-extrabold leading-[0.98] tracking-[-0.045em] -rotate-2 origin-bottom-left [text-shadow:-2px_3px_#5e4470,-4px_6px_#14081a]">
             Stuck on one topic? The gap is usually underneath it.
           </p>
-          <p className="mt-6 text-[#e1ebdf] text-lg max-w-sm">
+          <p className="mt-6 text-[#ece2d0] text-lg max-w-sm">
             Rootmap turns your own notes into a map of what you need to know first, and keeps track of what you&apos;ve mastered.
           </p>
         </div>
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="flex flex-col justify-center px-5 py-10 sm:px-12">
         <div className="lg:hidden mb-8">
-          <Link href="/" aria-label="Rootmap home" className="text-forest">
+          <Link href="/" aria-label="Rootmap home" className="text-plum">
             <Wordmark />
           </Link>
         </div>

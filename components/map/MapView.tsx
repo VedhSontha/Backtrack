@@ -90,7 +90,7 @@ export function MapView({
   return (
     <div className="grid gap-4">
       {toast && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sun px-4 py-3" role="status">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-mint px-4 py-3" role="status">
           <Sparkles size={18} aria-hidden />
           <p className="flex-1 font-semibold">Your map has {graph.nodes.length} concepts. Add the {missingTopicIds.length} new ones to your topic checklist?</p>
           <button
@@ -105,17 +105,17 @@ export function MapView({
           >
             Add as topics
           </button>
-          <button className="grid place-items-center size-10 rounded-full hover:bg-sun-dark/40" onClick={() => setToast(false)} aria-label="Dismiss"><X size={18} aria-hidden /></button>
+          <button className="grid place-items-center size-10 rounded-full hover:bg-mint-dark/40" onClick={() => setToast(false)} aria-label="Dismiss"><X size={18} aria-hidden /></button>
         </div>
       )}
 
       {rootOk && (
-        <div className="rounded-2xl bg-forest text-paper p-4 sm:p-5 flex flex-wrap items-center gap-4">
+        <div className="rounded-2xl bg-plum text-paper p-4 sm:p-5 flex flex-wrap items-center gap-4">
           <div className="flex-1 min-w-60">
             <p className="font-display text-xl font-extrabold">
-              Fixing <span className="text-sun">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
+              Fixing <span className="text-mint">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
             </p>
-            <p className="text-[#cfe0d4] text-sm mt-1">
+            <p className="text-[#d9ccbd] text-sm mt-1">
               {opened.slice(0, 4).map(name).join(", ")}
               {opened.length > 4 ? ` and ${opened.length - 4} more` : ""}
               {minutes ? ` · about ${minutes} min to get back on track (rough estimate)` : ""}
@@ -123,7 +123,7 @@ export function MapView({
           </div>
           <div className="flex rounded-full bg-white/10 p-1" role="group" aria-label="Before or after fixing it">
             {[false, true].map((v) => (
-              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-full text-sm font-bold ${after === v ? "bg-sun text-ink" : ""}`}>
+              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-full text-sm font-bold ${after === v ? "bg-mint text-ink" : ""}`}>
                 {v ? "After" : "Now"}
               </button>
             ))}
@@ -150,7 +150,7 @@ export function MapView({
           {mode === "3d" ? (
             <>
               <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={select} />
-              <p className="mt-2 text-sm text-muted">Foundations sit at the bottom. Drag to turn, scroll to zoom, click a concept to open it.</p>
+              <p className="mt-2 text-sm text-muted">Foundations sit at the bottom. Drag to turn, pinch or scroll to zoom, tap a concept to open it.</p>
             </>
           ) : (
             <div className="card p-5">
@@ -162,7 +162,7 @@ export function MapView({
         {selected ? (
           <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={mastery} onSelect={select} onClose={() => setSelected(null)} />
         ) : (
-          <aside className="card p-5 content-start grid gap-2">
+          <aside className="card p-5 content-start gap-2 hidden lg:grid">
             <h2 className="text-xl font-extrabold">Pick a concept</h2>
             <p className="text-muted">Click any concept to see what it needs first, then let Rootmap find out why it isn&apos;t clicking.</p>
           </aside>

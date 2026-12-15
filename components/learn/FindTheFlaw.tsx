@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
 import { nextStepAfter } from "@/lib/flow";
 import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
+import { MasteredMoment } from "./MasteredMoment";
 import { NextStepBar } from "./NextStepBar";
 
 type Round = { roundId: string; problem: string; steps: { id: string; text: string }[]; flawCount: number };
@@ -21,7 +22,7 @@ function liveApi(mapId: string, nodeId: string): Api {
   return { create: () => post({ mode: "create", mapId, nodeId }), grade: (roundId, picked) => post({ mode: "grade", roundId, picked }) };
 }
 
-export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, api, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; targetName?: string | null; api?: Api; persist?: boolean }) {
+export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens = [], api, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; targetName?: string | null; opens?: string[]; api?: Api; persist?: boolean }) {
   const [round, setRound] = useState<Round | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [graded, setGraded] = useState<Graded | null>(null);
@@ -99,7 +100,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, api, 
                 aria-pressed={on}
                 onClick={() => setPicked((p) => (on ? p.filter((x) => x !== s.id) : [...p, s.id]))}
                 className={`w-full text-left rounded-2xl border-2 px-4 py-3 flex gap-3 transition-colors ${
-                  g === "hit" ? "border-m-green bg-m-green/10" : g === "miss" ? "border-m-gap bg-m-gap/10" : g === "false" ? "border-m-amber bg-m-amber/10" : on ? "border-ink bg-sun/30" : "border-line bg-card hover:border-ink/50"
+                  g === "hit" ? "border-m-green bg-m-green/10" : g === "miss" ? "border-m-gap bg-m-gap/10" : g === "false" ? "border-m-amber bg-m-amber/10" : on ? "border-ink bg-mint/30" : "border-line bg-card hover:border-ink/50"
                 }`}
               >
                 <span className="grid place-items-center size-7 shrink-0 rounded-full bg-paper-2 text-sm font-bold" aria-hidden>{i + 1}</span>
@@ -128,7 +129,11 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, api, 
         </button>
       ) : (
         <>
-          <p className="font-display text-2xl font-extrabold" role="status">{graded.passed ? "Sharp eyes. You caught every mistake." : "Not quite. Look at the fixes above."}</p>
+          {graded.passed ? (
+            <MasteredMoment nodeName={nodeName} opens={opens} />
+          ) : (
+            <p className="font-display text-2xl font-extrabold" role="status">Not quite. Look at the fixes above.</p>
+          )}
           {(() => {
             const step = nextStepAfter({ kind: "flaw", nodeId, passed: graded.passed, target });
             return (

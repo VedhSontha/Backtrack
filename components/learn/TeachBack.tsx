@@ -125,17 +125,17 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     <div className="grid gap-4 max-w-3xl">
       <div className="card p-5 grid gap-3" aria-live="polite">
         <div className="flex gap-3">
-          <span className="grid place-items-center size-10 shrink-0 rounded-full bg-sun font-display font-extrabold" aria-hidden>A</span>
+          <span className="grid place-items-center size-10 shrink-0 rounded-full bg-mint font-display font-extrabold" aria-hidden>A</span>
           <p className="rounded-2xl rounded-tl-sm bg-paper-2 px-4 py-3">
             Hey, I missed the class on <strong>{nodeName}</strong>. Can you explain it to me like I&apos;ve never heard of it?
           </p>
         </div>
         {turns.map((t, i) =>
           t.role === "student" ? (
-            <p key={i} className="justify-self-end max-w-[85%] rounded-2xl rounded-tr-sm bg-forest text-paper px-4 py-3 whitespace-pre-wrap">{t.text}</p>
+            <p key={i} className="justify-self-end max-w-[85%] rounded-2xl rounded-tr-sm bg-plum text-paper px-4 py-3 whitespace-pre-wrap">{t.text}</p>
           ) : (
             <div key={i} className="flex gap-3">
-              <span className="grid place-items-center size-10 shrink-0 rounded-full bg-sun font-display font-extrabold" aria-hidden>A</span>
+              <span className="grid place-items-center size-10 shrink-0 rounded-full bg-mint font-display font-extrabold" aria-hidden>A</span>
               <p className="rounded-2xl rounded-tl-sm bg-paper-2 px-4 py-3"><span className="sr-only">Classmate: </span>{t.text}</p>
             </div>
           ),

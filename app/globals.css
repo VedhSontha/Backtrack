@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
-/* Rootmap: vedh-custom-ui house style (field notebook on forest ground). */
+/* Rootmap: field notebook on an aubergine ground. Beige paper, mint for the one action, indigo for emphasis. */
 :root {
-  --forest: #183f36;
-  --forest-deep: #0e2a24;
-  --night: #0a1f1b;
-  --ink: #102925;
-  --muted: #50645e;
-  --paper: #f7f4e9;
-  --paper-2: #efe9d8;
-  --card: #fffaf0;
-  --line: #d9d2bd;
-  --sun: #ffdb64;
-  --sun-dark: #e9b43a;
-  --orange: #ff713b;
-  --coral: #ff8650;
-  /* mastery: never alarm-red */
-  --m-untested: #9aa79f;
-  --m-green: #5fb37a;
-  --m-amber: #e9b43a;
-  --m-gap: #b23a5b;
-  --shadow: #041d1966;
+  --plum: #2b1838;
+  --plum-deep: #1f1029;
+  --night: #170b1e;
+  --ink: #221327;
+  --muted: #65566a;
+  --paper: #efe5d3;
+  --paper-2: #e5d8c1;
+  --card: #f6eddd;
+  --line: #d5c5a8;
+  --mint: #6fe3b4;
+  --mint-dark: #2f9c72;
+  --indigo: #4349b8;
+  --indigo-soft: #a3a8f5;
+  /* mastery: never alarm-red; "understood" is grass green so it never reads as the mint button */
+  --m-untested: #9a8f9c;
+  --m-green: #6cbf57;
+  --m-amber: #e0a434;
+  --m-gap: #c0435f;
+  --shadow: #1a0b2266;
   --display: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", sans-serif;
   --body: "Manrope Variable", "Noto Sans Devanagari Variable", sans-serif;
   --swift: cubic-bezier(0.23, 1, 0.32, 1);
@@ -28,8 +28,8 @@
 }
 
 @theme inline {
-  --color-forest: var(--forest);
-  --color-forest-deep: var(--forest-deep);
+  --color-plum: var(--plum);
+  --color-plum-deep: var(--plum-deep);
   --color-night: var(--night);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -37,9 +37,10 @@
   --color-paper-2: var(--paper-2);
   --color-card: var(--card);
   --color-line: var(--line);
-  --color-sun: var(--sun);
-  --color-sun-dark: var(--sun-dark);
-  --color-orange: var(--orange);
+  --color-mint: var(--mint);
+  --color-mint-dark: var(--mint-dark);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
   --color-m-untested: var(--m-untested);
   --color-m-green: var(--m-green);
   --color-m-amber: var(--m-amber);
@@ -49,12 +50,13 @@
   --ease-swift: var(--swift);
 }
 
-html { -webkit-text-size-adjust: 100%; }
+@layer base {
+html { -webkit-text-size-adjust: 100%; font-size: calc(100% * var(--text-scale, 1)); }
 body {
   font-family: var(--body);
   background: var(--paper);
   color: var(--ink);
-  font-size: calc(16px * var(--text-scale, 1));
+  font-size: 1rem;
   line-height: 1.55;
 }
 html[data-font="dyslexia"] body,
@@ -66,11 +68,13 @@ html[data-font="dyslexia"] :is(h1, h2, h3, h4, button, input, textarea) {
 :lang(hi) { line-height: 1.75; letter-spacing: 0 !important; }
 
 h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 1.05; }
-:focus-visible { outline: 3px solid #1684ff; outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 3px solid #5b61f0; outline-offset: 3px; border-radius: 6px; }
+}
 
+@layer components {
 .skip-link {
   position: fixed; left: 12px; top: -80px; z-index: 100; padding: 12px 18px;
-  background: var(--sun); color: var(--ink); border-radius: 40px; font-weight: 800;
+  background: var(--mint); color: var(--ink); border-radius: 40px; font-weight: 800;
 }
 .skip-link:focus { top: 12px; }
 
@@ -83,14 +87,14 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
 }
 .btn:active { transform: scale(0.97); }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
-.btn-primary { background: var(--sun); color: #142c22; }
+.btn-primary { background: var(--mint); color: #0d3a28; }
 .btn-ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
 .btn-ghost-dark { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1.5px #ffffff55; }
 .btn-soft { background: var(--paper-2); color: var(--ink); }
 .btn-sm { min-height: 44px; padding: 0 16px; font-size: .92rem; }
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover { background: #ffe58a; }
-  .btn-ghost:hover { background: #10292512; }
+  .btn-primary:hover { background: #98ecca; }
+  .btn-ghost:hover { background: #22132712; }
   .btn-ghost-dark:hover { background: #ffffff1f; }
   .btn-soft:hover { background: var(--line); }
 }
@@ -99,19 +103,19 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
   width: 100%; min-height: 48px; padding: 10px 16px; border-radius: 14px;
   background: var(--card); border: 1.5px solid var(--line); color: var(--ink);
 }
-.field:focus { border-color: var(--forest); outline: none; box-shadow: 0 0 0 3px #1684ff55; }
+.field:focus { border-color: var(--plum); outline: none; box-shadow: 0 0 0 3px #5b61f055; }
 textarea.field { min-height: 110px; resize: vertical; }
 
 .card {
   background: var(--card); border-radius: var(--radius);
-  box-shadow: 0 1px 0 #ffffff inset, 0 8px 24px #041d1914, 0 0 0 1px #10292512;
+  box-shadow: 0 1px 0 #ffffff inset, 0 8px 24px #1a0b2214, 0 0 0 1px #22132712;
 }
 
 /* Taped print card (hand-made detail) */
-.print-card { position: relative; background: #fff9eb; border-radius: 6px; box-shadow: 0 15px 35px var(--shadow); }
+.print-card { position: relative; background: #f8f0e0; border-radius: 6px; box-shadow: 0 15px 35px var(--shadow); }
 .print-card::after {
   content: ""; position: absolute; width: 32%; height: 22px; top: -11px; left: 34%;
-  background: #efdca2eb; transform: rotate(-4deg);
+  background: #b9bdf3d9; transform: rotate(-4deg);
   clip-path: polygon(1% 0,100% 0,98% 18%,100% 34%,98% 54%,100% 74%,98% 87%,99% 100%,0 100%,2% 81%,0 64%,2% 50%,0 32%,2% 19%);
 }
 
@@ -125,10 +129,35 @@ textarea.field { min-height: 110px; resize: vertical; }
 dialog.sheet {
   margin: auto; border: 0; padding: 0; border-radius: 22px; background: var(--card); color: var(--ink);
   width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
-  box-shadow: 0 30px 80px #041d1966;
+  box-shadow: 0 30px 80px #1a0b2266;
 }
-dialog.sheet::backdrop { background: #0a1f1bb3; backdrop-filter: blur(3px); }
+dialog.sheet::backdrop { background: #170b1eb3; backdrop-filter: blur(3px); }
+}
 
+/* Mastered moment: end state is the static style; the animations only play the way in. */
+.mm-node { fill: var(--m-green); }
+.mm-dep { fill: var(--mint); stroke: var(--plum); stroke-width: 2; }
+.mm-ring { opacity: 0; }
+.mm-line { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.mm-tick { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.journey-now { box-shadow: 0 0 0 3px #6fe3b433; }
+@media (prefers-reduced-motion: no-preference) {
+  .mm-node { transform-box: fill-box; transform-origin: center; animation: mm-pop .7s var(--swift) .2s backwards, mm-turn .5s ease .2s backwards; }
+  .mm-ring { transform-box: fill-box; transform-origin: center; animation: mm-ripple 1.1s ease-out .45s; }
+  .mm-ring-2 { animation-delay: .7s; }
+  .mm-tick { animation: mm-draw .35s ease .6s backwards; }
+  .mm-line { animation: mm-draw .45s var(--swift) backwards; }
+  .mm-dep { transform-box: fill-box; transform-origin: center; animation: mm-light .5s var(--swift) backwards; }
+  @keyframes mm-pop { from { transform: scale(.6); } 60% { transform: scale(1.18); } to { transform: none; } }
+  @keyframes mm-turn { from { fill: var(--m-amber); } }
+  @keyframes mm-ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3.2); } }
+  @keyframes mm-draw { from { stroke-dashoffset: 1; } }
+  @keyframes mm-light { from { fill: var(--m-untested); transform: scale(.7); } 60% { transform: scale(1.2); } }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
+  .sheet-up { animation: sheet-up .38s var(--swift); }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+}
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] { animation: pop .32s var(--swift); }
   @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -140,21 +169,22 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   animation-duration: .01ms !important; transition-duration: .01ms !important;
 }
 
+@layer components {
 /* Topographic contour background */
 .contours { color: #ffffff10; }
 
 /* Landing: extruded, tilted sticker headline (vedh-custom-ui) */
 .extruded {
   font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: .98;
-  font-size: clamp(50px, 7vw, 112px); color: #fff8e9;
+  font-size: clamp(50px, 7vw, 112px); color: #f6ecda;
   transform-origin: bottom left;
   transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) rotate(-3.5deg);
   transition: transform .5s var(--swift);
   text-shadow:
-    0 1px #91af8c, -1px 2px #91af8c, -2px 3px #91af8c,
-    -3px 4px #698e76, -4px 5px #698e76,
-    -5px 6px #476e5b, -6px 7px #476e5b,
-    -7px 9px 0 #102e25;
+    0 1px #b9a3c4, -1px 2px #b9a3c4, -2px 3px #b9a3c4,
+    -3px 4px #8d6f9c, -4px 5px #8d6f9c,
+    -5px 6px #5e4470, -6px 7px #5e4470,
+    -7px 9px 0 #14081a;
 }
 @media (max-width: 767px) { .extruded { transform-origin: bottom center; } }
 .scribble path { stroke-dasharray: 420; stroke-dashoffset: 0; }
@@ -163,4 +193,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   @keyframes draw { to { stroke-dashoffset: 0; } }
   .rise { opacity: 0; transform: translateY(14px); animation: rise .8s var(--swift) forwards; }
   @keyframes rise { to { opacity: 1; transform: none; } }
+}
+
 }

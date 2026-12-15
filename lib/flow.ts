@@ -34,7 +34,7 @@ export function nextStepAfter(e: FlowEvent): FlowStep {
 
 export function stepHref(mapId: string, step: FlowStep, target?: string | null): string {
   if (step.feature === "review-scheduled") return `/app/map/${mapId}?root=${encodeURIComponent(step.nodeId)}`;
-  if (step.feature === "retest") return `/app/map/${mapId}/rootcause?node=${encodeURIComponent(step.nodeId)}`;
+  if (step.feature === "retest") return `/app/map/${mapId}/rootcause?node=${encodeURIComponent(step.nodeId)}&step=retest`;
   const t = target && target !== step.nodeId ? `&target=${encodeURIComponent(target)}` : "";
   return `/app/map/${mapId}/${step.feature}?node=${encodeURIComponent(step.nodeId)}${t}`;
 }

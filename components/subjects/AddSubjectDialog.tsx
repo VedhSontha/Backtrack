@@ -35,7 +35,7 @@ export function AddSubjectButton({ primary = false }: { primary?: boolean }) {
               {SUBJECT_COLORS.map((c) => (
                 <label key={c} className="relative grid place-items-center size-11 cursor-pointer">
                   <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} className="peer sr-only" aria-label={`Colour ${c}`} />
-                  <span className="size-9 rounded-full ring-offset-2 ring-offset-card peer-checked:ring-3 peer-checked:ring-ink peer-focus-visible:outline-3 peer-focus-visible:outline-[#1684ff]" style={{ background: c }} />
+                  <span className="size-9 rounded-full ring-offset-2 ring-offset-card peer-checked:ring-3 peer-checked:ring-ink peer-focus-visible:outline-3 peer-focus-visible:outline-[#5b61f0]" style={{ background: c }} />
                 </label>
               ))}
             </div>
@@ -46,7 +46,7 @@ export function AddSubjectButton({ primary = false }: { primary?: boolean }) {
               {SUBJECT_ICONS.map((i) => (
                 <label key={i} className="cursor-pointer">
                   <input type="radio" name="icon" value={i} checked={icon === i} onChange={() => setIcon(i)} className="peer sr-only" aria-label={i} />
-                  <span className="grid place-items-center size-11 rounded-2xl bg-paper-2 peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#1684ff]">
+                  <span className="grid place-items-center size-11 rounded-2xl bg-paper-2 peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-3 peer-focus-visible:outline-[#5b61f0]">
                     <SubjectIcon icon={i} />
                   </span>
                 </label>

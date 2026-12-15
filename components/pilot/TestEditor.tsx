@@ -12,7 +12,7 @@ function QEdit({ q, onChange, nodeName }: { q: PilotMCQ; onChange: (q: PilotMCQ)
       <textarea className="field min-h-16" aria-label="Question" value={q.prompt} onChange={(e) => onChange({ ...q, prompt: e.target.value })} />
       {q.options.map((o, j) => (
         <div key={j} className="flex items-center gap-2">
-          <input type="radio" name={`ans-${q.id}`} aria-label={`Option ${j + 1} is correct`} checked={q.answer === j} onChange={() => onChange({ ...q, answer: j })} className="accent-forest size-4" />
+          <input type="radio" name={`ans-${q.id}`} aria-label={`Option ${j + 1} is correct`} checked={q.answer === j} onChange={() => onChange({ ...q, answer: j })} className="accent-plum size-4" />
           <input className="field flex-1 py-1.5" aria-label={`Option ${j + 1}`} value={o} onChange={(e) => onChange({ ...q, options: q.options.map((x, k) => (k === j ? e.target.value : x)) })} />
         </div>
       ))}

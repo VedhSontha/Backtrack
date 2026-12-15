@@ -35,8 +35,8 @@ export function PilotTest({ title, intro, questions, onSubmit }: { title: string
           <legend className="sr-only">Question {i + 1}</legend>
           <p className="font-semibold"><span className="text-muted">{i + 1}.</span> {q.prompt}</p>
           {q.options.map((o, j) => (
-            <label key={j} className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 cursor-pointer ${picks[q.id] === j ? "border-ink bg-sun/30" : "border-line hover:border-ink/40"}`}>
-              <input type="radio" name={q.id} checked={picks[q.id] === j} onChange={() => setPicks((p) => ({ ...p, [q.id]: j }))} className="accent-forest size-4" />
+            <label key={j} className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2 cursor-pointer ${picks[q.id] === j ? "border-ink bg-mint/30" : "border-line hover:border-ink/40"}`}>
+              <input type="radio" name={q.id} checked={picks[q.id] === j} onChange={() => setPicks((p) => ({ ...p, [q.id]: j }))} className="accent-plum size-4" />
               <span>{o}</span>
             </label>
           ))}
