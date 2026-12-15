@@ -216,3 +216,79 @@ Starts Tue 15 Dec evening. Each block ends deployed and checked in the browser.
 - Camera and animation timing.
 - Copy for empty and error states.
 - Seed stack contents.
+
+---
+
+## v3 changes (agreed 15 Dec): learning engine first, pilot with 5 students
+
+The aim is evidence that Rootmap knows **why** a student is struggling, **what** to learn next, and **whether** they learned it. These rules override the sections above where they differ.
+
+### Priority order
+1. Login, subjects, topics, basic planner
+2. Upload → 3D map
+3. **Root Cause v2** + unlock view + recovery path
+4. **Connected learning flow**
+5. **Retention reviews**
+6. **Pilot mode**, live by Thu 17 Dec morning for 5 students
+7. Landing page, memory page
+8. Sharing (if time)
+
+**Teacher mode / Exit-Ticket Triage is cut.** Planner stays basic: subjects, topics, to-dos, exam dates and review scheduling. No "plan my revision" AI.
+
+### Root Cause v2: an adaptive diagnosis, not a plain walk down the map
+- **Every answer gets a confidence tap:** Sure / Not sure / Guessing.
+- **The AI grades each answer** as correct, partly correct or wrong, and names the misconception (a short tag plus one sentence) when there is one.
+- **How confidence and the grade combine:**
+
+  | Answer + confidence | Result |
+  |---|---|
+  | correct + Sure or Not sure | **understood**; don't go below this node |
+  | correct + Guessing | treated as **partly correct** (a lucky guess isn't understanding) |
+  | partly correct | ask **one follow-up** question from a different angle. Follow-up correct → **shaky**, don't go below. Otherwise → **gap**, go below |
+  | wrong | ask **one follow-up** unless memory already holds the same misconception on this node at least twice. Follow-up correct → **shaky** (a slip, not a gap), don't go below. Otherwise → **gap**, go below |
+  | wrong + Sure | flagged as a **confident misconception**, the most important kind to fix; shown on the result card |
+
+- **Limits:** at most 8 nodes, and each follow-up counts as a question but not as a new node.
+- **Root cause** = the lowest node marked "gap" whose prerequisites are all understood (or that has none). If no gap was found, the lowest "shaky" node.
+- **Memory feeds in:** questions on a node target that student's recorded misconceptions; nodes marked "understood" in the last 7 days are skipped.
+
+### Unlock view and recovery path
+- **Unlocks:** all the concepts that depend on the root cause, directly or indirectly, and aren't marked understood yet.
+  - The result card says "Fixing **Slope** unlocks **6** concepts, including Derivative and Chain rule".
+  - The 3D map shows a **before/after** toggle: "before" is today's colours; "after" shows the root and everything it unlocks lit as the path ahead.
+- **Recovery path:** the ordered route from the root cause up to the topic you started from, following the "needed first" links.
+- **Time estimate:** about 12 min per gap node and 6 min per shaky node, shown as "about 40 min (rough estimate)".
+- Each step on the path is a button to "Learn this", and can be added to the planner as to-dos.
+
+### Connected learning flow
+After any result, one **"Next step"** button carries the student forward:
+- **Mistake X-ray** finds the error and its topic → **Root Cause** starts from that topic.
+- **Root Cause** finds the gap → a **lesson** on it → **Teach-Back**, where the student explains it to check understanding.
+- **Teach-Back** goes well → **Find the Flaw**, a challenge.
+- **Find the Flaw** passed → the node turns green, and a **review is scheduled** in the planner (retention).
+- Any step that fails sends the student back to the lesson. Every step writes mastery and memory.
+
+### Retention reviews
+- **When a node turns green**, it gets a review date. Steps are 1, 3, 7 and 14 days, stored as `review_step` and `review_due` on the mastery row.
+- **Reviews due** appear on the dashboard and in the planner as "Quick check" items. Each one is a single question:
+  - correct → move to the next step
+  - wrong or "Guessing" → the node turns **shaky**, the step resets, and the next review is due tomorrow
+- **For the demo**, a clearly labelled "Load demo reviews" button sets a few review dates in the past.
+
+### Pilot mode (5 students)
+- **The organiser creates a pilot** from one map.
+  - The AI drafts **two matched multiple-choice tests** (A and B, 6 questions each, same concepts, different questions), each with an answer key.
+  - Multiple choice means pilot scores are marked objectively, not by AI.
+  - The organiser reviews and can edit both tests before starting.
+- **A participant joins with a pilot code**, as a guest; no names or emails are needed:
+  1. **Consent screen**: "You're helping test a student hackathon project. No personal information is collected. You can stop at any time. If you're under 18, a parent or guardian should know you're taking part."
+  2. **Pre-test** (set A)
+  3. **Rootmap session**: Root Cause on the topic where they scored lowest, then the lesson and Teach-Back
+  4. **Post-test** (set B)
+  5. **Short feedback**: "Was the diagnosis right?" (yes / partly / no) plus an optional comment
+- **Participants are labelled P1–P5.** The map is copied into each participant's guest account, so every feature runs normally.
+- **Results page** (organiser only):
+  - each participant's pre and post score, the root cause found, confidence flags and feedback
+  - an overall average change
+  - **every run shown, including ones that didn't improve**
+- **Exports** as CSV and a copyable summary for the Devpost write-up. Results are never invented or edited.
