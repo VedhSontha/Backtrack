@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Rootmap is almost entirely per-user and dynamic, so Cache Components (static-first) is left off.
   turbopack: {
     rules: {
       "*.css": {
