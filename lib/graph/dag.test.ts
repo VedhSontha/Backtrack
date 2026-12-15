@@ -1,18 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { depths, prerequisitesOf, sanitizeGraph } from "./dag";
-import type { Graph, MapNode } from "./types";
+import { calc, node } from "./fixtures";
 
-const n = (id: string): MapNode => ({ id, name: id, summary: "", pages: [], fromNotes: true });
-
-export const calc: Graph = {
-  nodes: ["fractions", "algebra", "slope", "derivative", "chainRule"].map(n),
-  links: [
-    { source: "fractions", target: "slope", strength: 0.9 },
-    { source: "slope", target: "derivative", strength: 0.9 },
-    { source: "algebra", target: "derivative", strength: 0.7 },
-    { source: "derivative", target: "chainRule", strength: 0.9 },
-  ],
-};
+const n = node;
 
 describe("sanitizeGraph", () => {
   it("breaks a loop by removing its weakest link", () => {

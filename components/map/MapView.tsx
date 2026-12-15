@@ -1,0 +1,173 @@
+"use client";
+
+import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Boxes, List, Maximize2, Sparkles, X } from "lucide-react";
+import type { Graph, Mastery } from "@/lib/graph/types";
+import { estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { addTopics } from "@/app/app/subjects/actions";
+import { Map3D, type Map3DHandle } from "./Map3D";
+import { MapList } from "./MapList";
+import { NodePanel } from "./NodePanel";
+import { Legend } from "./Legend";
+
+function prefersList(): boolean {
+  if (typeof window === "undefined") return false;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
+  let webgl = false;
+  try {
+    const c = document.createElement("canvas");
+    webgl = Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    webgl = false;
+  }
+  return reduce || !webgl;
+}
+const subscribe = (cb: () => void) => {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
+export function MapView({
+  mapId,
+  subjectId,
+  graph,
+  mastery,
+  isNew,
+  missingTopicIds,
+  root,
+  target,
+}: {
+  mapId: string;
+  subjectId: string;
+  graph: Graph;
+  mastery: Record<string, Mastery>;
+  isNew: boolean;
+  missingTopicIds: string[];
+  root?: string | null;
+  target?: string | null;
+}) {
+  const router = useRouter();
+  const handle = useRef<Map3DHandle>(null);
+  const autoList = useSyncExternalStore(subscribe, prefersList, () => false);
+  const [view, setView] = useState<"3d" | "list" | null>(null);
+  const mode = view ?? (autoList ? "list" : "3d");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [after, setAfter] = useState(false);
+  const [toast, setToast] = useState(isNew && missingTopicIds.length > 0);
+  const [, start] = useTransition();
+
+  const name = (id: string) => graph.nodes.find((n) => n.id === id)?.name ?? id;
+  const rootOk = root && graph.nodes.some((n) => n.id === root) ? root : null;
+  const opened = useMemo(() => (rootOk ? unlocks(graph, rootOk, mastery) : []), [graph, rootOk, mastery]);
+  const path = useMemo(() => (rootOk && target ? recoveryPath(graph, rootOk, target) : []), [graph, rootOk, target]);
+  const minutes = estimateMinutes(path.length ? path : rootOk ? [rootOk] : [], mastery);
+
+  const shownMastery = useMemo(() => {
+    if (!after || !rootOk) return mastery;
+    // After fixing the root, the gaps above it are no longer blocked: show them as ready to learn.
+    const m: Record<string, Mastery> = { ...mastery, [rootOk]: "green" };
+    for (const id of opened) if (m[id] === "gap") m[id] = "untested";
+    return m;
+  }, [after, rootOk, mastery]);
+  const highlight = after && rootOk ? [rootOk, ...opened] : path.length ? path : null;
+
+  function select(id: string) {
+    setSelected(id);
+    handle.current?.flyTo(id);
+  }
+
+  function search(e: React.FormEvent) {
+    e.preventDefault();
+    const q = query.trim().toLowerCase();
+    if (!q) return;
+    const hit = graph.nodes.find((n) => n.name.toLowerCase() === q) ?? graph.nodes.find((n) => n.name.toLowerCase().includes(q));
+    if (hit) select(hit.id);
+  }
+
+  return (
+    <div className="grid gap-4">
+      {toast && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sun px-4 py-3" role="status">
+          <Sparkles size={18} aria-hidden />
+          <p className="flex-1 font-semibold">Your map has {graph.nodes.length} concepts. Add the {missingTopicIds.length} new ones to your topic checklist?</p>
+          <button
+            className="btn btn-soft btn-sm bg-card"
+            onClick={() =>
+              start(async () => {
+                await addTopics(subjectId, missingTopicIds.map(name), missingTopicIds);
+                setToast(false);
+                router.refresh();
+              })
+            }
+          >
+            Add as topics
+          </button>
+          <button className="grid place-items-center size-10 rounded-full hover:bg-sun-dark/40" onClick={() => setToast(false)} aria-label="Dismiss"><X size={18} aria-hidden /></button>
+        </div>
+      )}
+
+      {rootOk && (
+        <div className="rounded-2xl bg-forest text-paper p-4 sm:p-5 flex flex-wrap items-center gap-4">
+          <div className="flex-1 min-w-60">
+            <p className="font-display text-xl font-extrabold">
+              Fixing <span className="text-sun">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
+            </p>
+            <p className="text-[#cfe0d4] text-sm mt-1">
+              {opened.slice(0, 4).map(name).join(", ")}
+              {opened.length > 4 ? ` and ${opened.length - 4} more` : ""}
+              {minutes ? ` · about ${minutes} min to get back on track (rough estimate)` : ""}
+            </p>
+          </div>
+          <div className="flex rounded-full bg-white/10 p-1" role="group" aria-label="Before or after fixing it">
+            {[false, true].map((v) => (
+              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-full text-sm font-bold ${after === v ? "bg-sun text-ink" : ""}`}>
+                {v ? "After" : "Now"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <form onSubmit={search} className="flex gap-2 flex-1 min-w-60" role="search">
+          <label htmlFor="map-search" className="sr-only">Find a concept</label>
+          <input id="map-search" list="map-concepts" className="field" placeholder="Find a concept" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <datalist id="map-concepts">{graph.nodes.map((n) => <option key={n.id} value={n.name} />)}</datalist>
+          <button className="btn btn-soft">Find</button>
+        </form>
+        <div className="flex rounded-full bg-paper-2 p-1" role="group" aria-label="Map view">
+          <button aria-pressed={mode === "3d"} onClick={() => setView("3d")} className={`min-h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 ${mode === "3d" ? "bg-ink text-paper" : ""}`}><Boxes size={16} aria-hidden /> 3D</button>
+          <button aria-pressed={mode === "list"} onClick={() => setView("list")} className={`min-h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 ${mode === "list" ? "bg-ink text-paper" : ""}`}><List size={16} aria-hidden /> List</button>
+        </div>
+        {mode === "3d" && <button className="grid place-items-center size-11 rounded-full bg-paper-2" onClick={() => handle.current?.fit()} aria-label="Show the whole map"><Maximize2 size={18} aria-hidden /></button>}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0">
+          {mode === "3d" ? (
+            <>
+              <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={select} />
+              <p className="mt-2 text-sm text-muted">Foundations sit at the bottom. Drag to turn, scroll to zoom, click a concept to open it.</p>
+            </>
+          ) : (
+            <div className="card p-5">
+              <MapList graph={graph} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={setSelected} />
+            </div>
+          )}
+          <div className="mt-3"><Legend /></div>
+        </div>
+        {selected ? (
+          <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={mastery} onSelect={select} onClose={() => setSelected(null)} />
+        ) : (
+          <aside className="card p-5 content-start grid gap-2">
+            <h2 className="text-xl font-extrabold">Pick a concept</h2>
+            <p className="text-muted">Click any concept to see what it needs first, then let Rootmap find out why it isn&apos;t clicking.</p>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
