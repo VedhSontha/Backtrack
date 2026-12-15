@@ -71,7 +71,7 @@ export function NodePanel({ mapId, graph, nodeId, mastery, onSelect, onClose }: 
 
       {pre.length > 0 && (
         <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-muted">You need first</h3>
+          <h3 className="text-sm font-semibold text-muted">You need first</h3>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {pre.map((id) => (
               <li key={id}>

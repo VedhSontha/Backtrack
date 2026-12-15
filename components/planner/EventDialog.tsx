@@ -54,7 +54,7 @@ export const EventDialog = forwardRef<EventDialogHandle, { subjects: Subject[] }
         </div>
         <div className="flex gap-1 p-1 rounded-full bg-paper-2 w-fit" role="tablist" aria-label="What to add">
           {(["event", "todo"] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-10 px-4 rounded-full font-bold text-sm ${mode === m ? "bg-ink text-paper" : ""}`}>
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-10 px-4 rounded-lg font-bold text-sm ${mode === m ? "bg-ink text-paper" : ""}`}>
               {m === "event" ? "Exam / quiz" : "To-do"}
             </button>
           ))}

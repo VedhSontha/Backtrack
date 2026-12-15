@@ -10,9 +10,9 @@ export default function DevDashboard() {
   const map = { id: "sample", title: "Differential calculus", subjectName: "Maths", graph: demoGraph, mastery: demoMastery };
   return (
     <main id="main" className="min-h-dvh bg-paper">
-      <NextMoveHero map={map} move={nextMove(map.graph, map.mastery)} greeting="Good evening" />
+      <NextMoveHero map={map} move={nextMove(map.graph, map.mastery)} />
       <LearnHeader mapId="sample" mapTitle="Differential calculus" kicker="Lesson" title="Fractions" status={<><span className="dot" style={{ background: "var(--m-gap)" }} aria-hidden /> Gap</>} step="lesson" targetName="Chain rule" />
-      <NextMoveHero map={null} move={nextMove(null, {})} greeting="Good evening" />
+      <NextMoveHero map={null} move={nextMove(null, {})} />
     </main>
   );
 }

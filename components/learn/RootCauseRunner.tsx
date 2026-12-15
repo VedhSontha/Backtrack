@@ -196,8 +196,7 @@ export function RootCauseRunner({
           <div className="grid gap-4">
             {state.root ? (
               <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
-                <p className="text-sm font-bold uppercase tracking-wider text-muted">Your root cause</p>
-                <h2 id="root-h" className="font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none mt-1">{name(state.root)}</h2>
+                <h2 id="root-h" className="font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Your root cause is</span>{name(state.root)}</h2>
                 <p className="mt-3 text-lg">
                   {state.root === target
                     ? `The trouble is in ${name(target)} itself, not in what it builds on.`

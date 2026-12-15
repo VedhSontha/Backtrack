@@ -50,23 +50,23 @@ export function LoadingScreen() {
         <span className="intro-word">rootmap</span>
       </div>
       <style>{`
-        .intro { position: fixed; inset: 0; z-index: 90; background: var(--plum); color: var(--paper);
+        .intro { position: fixed; inset: 0; z-index: 90; background: var(--sand); color: var(--ink);
           display: grid; place-items: center; animation: introOut .45s var(--swift) 1.05s forwards; }
         html[data-intro="seen"] .intro { display: none; }
         .intro-web { position: absolute; inset: 0; width: 100%; height: 100%; }
-        .intro-web circle { fill: var(--mint); opacity: 0; animation: dotIn .6s var(--swift) forwards; }
-        .intro-web line { stroke: #efe5d355; stroke-width: .25; stroke-dasharray: 60; stroke-dashoffset: 60;
+        .intro-web circle { fill: var(--indigo); opacity: 0; animation: dotIn .6s var(--swift) forwards; }
+        .intro-web line { stroke: #231c2433; stroke-width: .25; stroke-dasharray: 60; stroke-dashoffset: 60;
           animation: lineIn .6s var(--swift) forwards; vector-effect: non-scaling-stroke; }
         .intro-mark { position: relative; display: grid; justify-items: center; gap: 14px; }
         .intro-mark .logo-roots path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: lineIn .7s var(--swift) .15s forwards; }
-        .intro-mark .logo-node { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: nodeIn .45s var(--swift) forwards; }
+        .intro-mark .logo-node { transform-box: fill-box; transform-origin: center; transform: scale(.6); opacity: 0; animation: nodeIn .45s var(--swift) forwards; }
         .intro-mark .logo-top { animation-delay: 0s; }
         .intro-mark .logo-node:not(.logo-top) { animation-delay: .6s; }
         .intro-word { font-family: var(--display); font-weight: 800; font-size: 2rem; letter-spacing: -0.045em; opacity: 0;
           animation: wordIn .5s var(--swift) .5s forwards; }
         @keyframes dotIn { from { opacity: 0; transform: translateY(4px); } to { opacity: .9; transform: none; } }
         @keyframes lineIn { to { stroke-dashoffset: 0; } }
-        @keyframes nodeIn { to { transform: scale(1); } }
+        @keyframes nodeIn { to { transform: scale(1); opacity: 1; } }
         @keyframes wordIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         @keyframes introOut { to { opacity: 0; transform: scale(1.02); visibility: hidden; } }
         @media (prefers-reduced-motion: reduce) {

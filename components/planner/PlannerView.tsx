@@ -55,7 +55,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
           <button className="btn btn-soft btn-sm" onClick={() => setCursor({ y: today.getFullYear(), m: today.getMonth() })}>Today</button>
           <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight aria-hidden /></button>
         </div>
-        <div className="mt-4 grid grid-cols-7 text-center text-xs font-bold uppercase tracking-wide text-muted" aria-hidden>
+        <div className="mt-4 grid grid-cols-7 text-center text-xs font-bold text-muted" aria-hidden>
           {WEEKDAYS.map((d) => <div key={d} className="py-1">{d}</div>)}
         </div>
         <div role="grid" aria-label={monthLabel} className="grid gap-1">

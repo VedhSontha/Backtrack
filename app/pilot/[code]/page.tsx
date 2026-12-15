@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "Rootmap study", robots: { index: fal
 function Shell({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
     <main id="main" className="min-h-dvh bg-paper">
-      <header className="bg-plum text-paper px-5 md:px-10 py-4 flex items-center justify-between">
+      <header className="bg-sand text-ink px-5 md:px-10 py-4 flex items-center justify-between">
         <Wordmark />
-        {label && <span className="chip bg-white/10 text-paper">You are {label}</span>}
+        {label && <span className="chip bg-ink/5 text-ink">You are {label}</span>}
       </header>
       <div className="px-5 md:px-10 py-8">{children}</div>
     </main>
@@ -41,7 +41,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
     return (
       <Shell>
         <form action={joinPilot.bind(null, code)} className="print-card p-6 sm:p-8 max-w-2xl grid gap-4">
-          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><ShieldCheck size={16} aria-hidden /> Before you start</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-muted"><ShieldCheck size={16} aria-hidden /> Before you start</p>
           <h1 className="font-display text-3xl font-extrabold">{pilot.title}</h1>
           <p className="text-lg">
             You&apos;re helping test a student hackathon project. No personal information is collected. You can stop at any time. If you&apos;re under 18, a parent or guardian should know you&apos;re taking part.

@@ -113,7 +113,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
             </section>
             {result.brokenLine >= 0 ? (
               <section className="print-card p-6" aria-labelledby="mis-h">
-                <p className="text-sm font-bold uppercase tracking-wider text-muted">The misconception</p>
+                <p className="text-sm font-semibold text-muted">The misconception</p>
                 <h2 id="mis-h" className="mt-1 font-display text-2xl font-extrabold">{result.misconception}</h2>
                 <p className="mt-3">{result.explanation}</p>
                 {result.correctedLine && <p className="mt-3 rounded-xl bg-m-green/15 px-3 py-2 font-mono">{result.correctedLine}</p>}

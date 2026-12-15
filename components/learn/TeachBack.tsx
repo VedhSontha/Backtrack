@@ -87,7 +87,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     return (
       <div className="grid gap-4 max-w-3xl">
         <section className="print-card p-6 sm:p-8" aria-labelledby="rep-h">
-          <p className="text-sm font-bold uppercase tracking-wider text-muted">Your teach-back</p>
+          <p className="text-sm font-semibold text-muted">Your teach-back</p>
           <h2 id="rep-h" className="mt-1 flex items-center gap-2 font-display text-3xl font-extrabold">
             <Icon className={report.verdict === "correct" ? "text-m-green" : report.verdict === "partial" ? "text-m-amber" : "text-m-gap"} aria-hidden />
             {report.verdict === "correct" ? "You could teach this" : report.verdict === "partial" ? "Nearly there" : "Not yet"}

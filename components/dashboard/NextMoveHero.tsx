@@ -72,29 +72,27 @@ function copyFor(move: NextMove, name: (id: string) => string, mapId: string | n
 }
 
 /** The dashboard's opening screen: where you stand on your latest map, and the one thing to do next. */
-export function NextMoveHero({ map, move, greeting }: { map: HeroMap | null; move: NextMove; greeting: string }) {
+export function NextMoveHero({ map, move }: { map: HeroMap | null; move: NextMove }) {
   const draw3D = useSyncExternalStore(noop, canDraw3D, () => false);
   const name = (id: string) => map?.graph.nodes.find((n) => n.id === id)?.name ?? id;
   const c = copyFor(move, name, map?.id ?? null);
   const focus = "nodeId" in move ? move.nodeId : null;
 
   return (
-    <section aria-labelledby="move-h" className="relative isolate overflow-clip bg-plum text-paper">
+    <section aria-labelledby="move-h" className="relative isolate overflow-clip bg-sand text-ink">
       <Contours />
       <div className="px-5 md:px-10 pt-8 pb-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center">
         <div>
-          <p className="text-[#d9ccbd] font-semibold">{greeting}</p>
-          <p className="mt-6 text-sm font-bold uppercase tracking-wider text-mint">{c.kicker}</p>
-          <h1 id="move-h" className="mt-1 font-display text-[clamp(40px,5.6vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">{c.title}</h1>
-          <p className="mt-3 text-lg text-[#ece2d0] max-w-[32em]">{c.line}</p>
+          <h1 id="move-h" className="font-display text-[clamp(40px,5.6vw,72px)] font-extrabold leading-[0.95] tracking-[-0.04em]">{c.title}</h1>
+          <p className="mt-3 text-lg text-ink-2 max-w-[32em]"><strong className="text-ink">{c.kicker}.</strong> {c.line}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={c.href} className="btn btn-primary">{c.action} <ArrowRight size={18} aria-hidden /></Link>
-            <Link href="/app/xray" className="btn btn-ghost-dark"><ScanSearch size={18} aria-hidden /> X-ray a mistake</Link>
+            <Link href="/app/xray" className="btn btn-ghost"><ScanSearch size={18} aria-hidden /> X-ray a mistake</Link>
           </div>
           {map && (
             <div className="mt-8 max-w-md">
-              <p className="text-sm text-[#d9ccbd] mb-2">{map.subjectName} · {map.title}</p>
-              <MasteryStrip counts={masteryCounts(map.graph, map.mastery)} tone="dark" />
+              <p className="text-sm text-muted mb-2">{map.subjectName} · {map.title}</p>
+              <MasteryStrip counts={masteryCounts(map.graph, map.mastery)} tone="light" />
             </div>
           )}
         </div>
@@ -106,7 +104,7 @@ export function NextMoveHero({ map, move, greeting }: { map: HeroMap | null; mov
             ) : (
               <ul className="grid gap-2 p-6">
                 {map.graph.nodes.slice(0, 8).map((n) => (
-                  <li key={n.id} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl ${n.id === focus ? "bg-white/10" : ""}`}>
+                  <li key={n.id} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl ${n.id === focus ? "bg-ink/5" : ""}`}>
                     <span className="size-3 rounded-full" style={{ background: MASTERY_COLOR[map.mastery[n.id] ?? "untested"] }} aria-hidden />
                     <span className="font-bold">{n.name}</span>
                   </li>
@@ -114,7 +112,7 @@ export function NextMoveHero({ map, move, greeting }: { map: HeroMap | null; mov
               </ul>
             )}
           </div>
-          <Link href={`/app/map/${map.id}${focus ? `?root=${encodeURIComponent(focus)}` : ""}`} className="mt-3 inline-flex items-center gap-1.5 min-h-11 font-bold text-[#ece2d0] underline underline-offset-4 decoration-white/30 hover:decoration-mint">
+          <Link href={`/app/map/${map.id}${focus ? `?root=${encodeURIComponent(focus)}` : ""}`} className="mt-3 inline-flex items-center gap-1.5 min-h-11 font-bold text-ink-2 underline underline-offset-4 decoration-ink/30 hover:decoration-indigo">
             Open the full map <ArrowRight size={16} aria-hidden />
           </Link>
           </div>

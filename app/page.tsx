@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, FileUp, Lightbulb, MessagesSquare, Network, ScanSearch, SearchCheck, ShieldAlert } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
 import { Contours } from "@/components/landing/Contours";
 import { HeroMap } from "@/components/landing/HeroMap";
+import { HowItWorks } from "@/components/landing/HowItWorks";
 import { TiltHeadline } from "@/components/landing/TiltHeadline";
 
 export const metadata: Metadata = {
@@ -11,15 +12,6 @@ export const metadata: Metadata = {
   description: "Drop in your notes. Rootmap builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
 };
 
-const FLOW = [
-  { icon: FileUp, title: "Drop your notes", body: "A PDF or pasted text. Rootmap reads it in your browser and keeps the file private." },
-  { icon: Network, title: "See the map", body: "Every concept as a node, foundations at the bottom, coloured by how well you know it." },
-  { icon: SearchCheck, title: "Find the root cause", body: "A few questions, each with a 'how sure are you?' tap. It digs down only where you're shaky." },
-  { icon: Lightbulb, title: "Learn the missing piece", body: "A short lesson from your own notes, with a worked example and three quick checks." },
-  { icon: MessagesSquare, title: "Teach it back", body: "Explain it to a curious classmate (typed or spoken). It notices what you skipped." },
-  { icon: ShieldAlert, title: "Find the flaw", body: "Spot the planted mistake in a worked solution. Passing marks the concept understood." },
-  { icon: CalendarCheck, title: "Keep it", body: "One-question checks after 1, 3, 7 and 14 days, so what you fixed stays fixed." },
-];
 
 const FAQ = [
   { q: "Is it free?", a: "Yes. Rootmap runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
@@ -32,13 +24,13 @@ const FAQ = [
 export default function Home() {
   return (
     <main id="main">
-      <section className="relative isolate overflow-clip bg-plum text-paper">
+      <section className="relative isolate overflow-clip bg-sand text-ink">
         <Contours />
         <header className="flex items-center justify-between gap-4 px-5 md:px-10 py-5">
           <Wordmark />
           <nav aria-label="Main" className="flex items-center gap-2">
-            <span className="hidden sm:block"><a href="#how" className="btn btn-ghost-dark btn-sm">How it works</a></span>
-            <Link href="/login" className="btn btn-ghost-dark btn-sm">Sign in</Link>
+            <span className="hidden sm:block"><a href="#how" className="btn btn-ghost btn-sm">How it works</a></span>
+            <Link href="/login" className="btn btn-ghost btn-sm">Sign in</Link>
           </nav>
         </header>
 
@@ -50,25 +42,20 @@ export default function Home() {
                 <br />
                 behind the gap.
               </TiltHeadline>
-              <svg className="scribble absolute -bottom-4 left-[8%] w-[60%] text-mint" viewBox="0 0 400 30" fill="none" aria-hidden>
+              <svg className="scribble absolute -bottom-4 left-[8%] w-[60%] text-indigo" viewBox="0 0 400 30" fill="none" aria-hidden>
                 <path d="M4 20C70 6 150 4 220 12S350 24 396 8" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
               </svg>
             </div>
-            <p className="rise max-w-[26em] text-[clamp(17px,1.4vw,21px)] leading-relaxed text-[#ece2d0] text-pretty" style={{ animationDelay: ".2s" }}>
+            <p className="rise max-w-[26em] text-[clamp(17px,1.4vw,21px)] leading-relaxed text-ink-2 text-pretty" style={{ animationDelay: ".2s" }}>
               Stuck on the chain rule? The real problem is often two steps underneath. Drop in your notes: Rootmap maps how the ideas connect, then finds the one missing foundation and walks you back up.
             </p>
             <div className="rise flex flex-wrap justify-center lg:justify-start gap-3" style={{ animationDelay: ".35s" }}>
               <Link href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></Link>
-              <Link href="/login" className="btn btn-ghost-dark">Use my own notes</Link>
+              <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
             </div>
           </div>
           <div className="relative w-full max-w-[640px] justify-self-center">
             <HeroMap />
-            <div className="print-card absolute -bottom-10 -left-2 sm:-left-8 max-w-[300px] p-4 rotate-[-3deg] text-ink">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted">Your root cause</p>
-              <p className="font-display text-2xl font-extrabold leading-tight">Fractions</p>
-              <p className="text-sm mt-1">Chain rule keeps going wrong because Fractions, far underneath it, is still shaky.</p>
-            </div>
           </div>
         </div>
       </section>
@@ -86,7 +73,7 @@ export default function Home() {
               { who: "Student B", line: "Slope = 6 / 8 = 3/8", root: "Fractions", why: "Sets up rise over run correctly, then halves only the top. The gap is underneath the topic.", fix: "Back to simplifying fractions first, then slope makes sense." },
             ].map((s, i) => (
               <article key={s.who} className={`print-card p-6 ${i ? "rotate-[1.5deg]" : "rotate-[-1.2deg]"}`}>
-                <p className="text-sm font-bold uppercase tracking-wider text-muted">{s.who} · example</p>
+                <p className="text-sm font-semibold text-muted">{s.who} · example</p>
                 <p className="mt-3 font-mono text-lg rounded-xl bg-m-gap/10 px-3 py-2">{s.line} <span className="text-[#8a2443] font-sans text-sm font-bold">✗</span></p>
                 <p className="mt-4"><span className="font-bold">Root cause: </span><span className="chip"><span className="dot bg-m-gap" aria-hidden />{s.root}</span></p>
                 <p className="mt-2">{s.why}</p>
@@ -100,25 +87,7 @@ export default function Home() {
       <section id="how" className="px-5 md:px-10 py-20 bg-paper-2 scroll-mt-4" aria-labelledby="how-h">
         <div className="max-w-5xl mx-auto">
           <h2 id="how-h" className="text-[clamp(32px,4.4vw,54px)] font-extrabold max-w-2xl">Seven steps, each one handing you to the next.</h2>
-          <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {FLOW.map((f, i) => (
-              <li key={f.title} className="card p-5 flex gap-4">
-                <span className="grid place-items-center size-11 shrink-0 rounded-2xl bg-mint text-ink" aria-hidden><f.icon size={20} /></span>
-                <div>
-                  <span className="font-display text-sm font-extrabold text-muted" aria-hidden>Step {i + 1}</span>
-                  <h3 className="text-lg font-extrabold">{f.title}</h3>
-                  <p className="text-muted mt-1">{f.body}</p>
-                </div>
-              </li>
-            ))}
-            <li className="card p-5 flex gap-4 bg-plum text-paper">
-              <span className="grid place-items-center size-11 shrink-0 rounded-2xl bg-white/10" aria-hidden><ScanSearch size={20} /></span>
-              <div>
-                <h3 className="text-lg font-extrabold">Or start from a mistake</h3>
-                <p className="text-[#d9ccbd] mt-1">Snap a question you got wrong. Mistake X-ray finds the exact line, the belief behind it, and starts the loop from there.</p>
-              </div>
-            </li>
-          </ol>
+          <HowItWorks />
         </div>
       </section>
 
@@ -144,17 +113,17 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative isolate overflow-clip bg-plum text-paper px-5 md:px-10 py-20 text-center">
+      <section className="relative isolate overflow-clip bg-sand text-ink px-5 md:px-10 py-20 text-center">
         <Contours />
         <h2 className="text-[clamp(32px,4.4vw,54px)] font-extrabold">What are you stuck on?</h2>
-        <p className="mt-3 text-[#ece2d0] text-lg">Two minutes to your root cause. No account, no upload.</p>
+        <p className="mt-3 text-ink-2 text-lg">Two minutes to your root cause. No account, no upload.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></Link>
-          <Link href="/login" className="btn btn-ghost-dark">Use my own notes</Link>
+          <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
         </div>
       </section>
 
-      <footer className="bg-night text-[#b8a9bd] px-5 md:px-10 py-8 text-sm flex flex-wrap gap-4 justify-between">
+      <footer className="bg-sand border-t border-line text-ink-2 px-5 md:px-10 py-8 text-sm flex flex-wrap gap-4 justify-between">
         <p>Rootmap · built for Ryze Hacks 2026 (AI in Education). AI output can be wrong: check it against your notes.</p>
         <p>Powered by Google Gemini (free tier), Supabase and Vercel.</p>
       </footer>

@@ -22,17 +22,17 @@ export function Contours() {
           ))}
         </g>
       </defs>
-      <g stroke="#c9b8d6" strokeOpacity=".12" strokeWidth="1.1">
+      <g stroke="#231c24" strokeOpacity=".09" strokeWidth="1.1">
         <use href={"#" + id} transform="translate(1325 110) rotate(45)" />
         <use href={"#" + id} transform="translate(35 974) rotate(-24)" />
         <use href={"#" + id} transform="translate(192 -423) rotate(11)" />
       </g>
       <path
         d="M1610 797C1301 1026 1316 775 1045 780S674 674 756 525Q789 469 870 464"
-        stroke="#efe5d3"
+        stroke="#4349b8"
         strokeDasharray="7 12"
         strokeLinecap="round"
-        strokeOpacity=".54"
+        strokeOpacity=".35"
         strokeWidth="2.5"
       />
     </svg>

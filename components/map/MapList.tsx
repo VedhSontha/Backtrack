@@ -18,7 +18,7 @@ export function MapList({ graph, mastery, selectedId, highlight, onSelect }: { g
     <div className="grid gap-5">
       {levels.map((nodes, i) => (
         <section key={i} aria-labelledby={`lvl-${i}`}>
-          <h3 id={`lvl-${i}`} className="text-sm font-bold uppercase tracking-wider text-muted mb-2">
+          <h3 id={`lvl-${i}`} className="text-sm font-semibold text-muted mb-2">
             {i === 0 ? "Foundations" : `Level ${i}`}
           </h3>
           <ul className="flex flex-wrap gap-2">

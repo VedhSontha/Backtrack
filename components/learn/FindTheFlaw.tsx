@@ -82,7 +82,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
   return (
     <div className="grid gap-4 max-w-3xl">
       <section className="card p-6">
-        <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><ShieldAlert size={16} aria-hidden /> A classmate&apos;s solution</p>
+        <p className="flex items-center gap-2 text-sm font-semibold text-muted"><ShieldAlert size={16} aria-hidden /> A classmate&apos;s solution</p>
         <p className="mt-2 font-display text-xl font-extrabold whitespace-pre-wrap">{round.problem}</p>
         <p className="mt-2 text-muted">
           {round.flawCount === 1 ? "There is one mistake" : `There are ${round.flawCount} mistakes`} in the working below. Tap the {round.flawCount === 1 ? "step" : "steps"} where it goes wrong.

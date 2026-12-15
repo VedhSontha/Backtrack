@@ -18,11 +18,6 @@ import { NextMoveHero, type HeroMap } from "@/components/dashboard/NextMoveHero"
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
 export default async function Dashboard() {
   const user = await requireUser("/app");
   const supabase = await createServerSupabase();
@@ -36,7 +31,6 @@ export default async function Dashboard() {
   const subs = subjects ?? [];
   const exams = nextExams((events ?? []) as EventRow[], new Date(), 3);
   const next = exams[0];
-  const firstName = user.isGuest ? "" : `, ${user.displayName.split(" ")[0]}`;
   const loaded = latest ? await loadMap(latest.id) : null;
   const heroMap: HeroMap | null = loaded
     ? {
@@ -55,7 +49,7 @@ export default async function Dashboard() {
           <GuestBanner />
         </div>
       )}
-      <NextMoveHero map={heroMap} move={nextMove(heroMap?.graph ?? null, heroMap?.mastery ?? {})} greeting={`${greeting()}${firstName}`} />
+      <NextMoveHero map={heroMap} move={nextMove(heroMap?.graph ?? null, heroMap?.mastery ?? {})} />
 
       <div className="px-5 md:px-10 pb-12">
         <ReviewsDue due={due} />

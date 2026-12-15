@@ -26,11 +26,10 @@ export function TryDiagnosis() {
       loadQuestions={loadSample}
       persist={false}
       demoActions={
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-plum text-paper p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card text-ink ring-1 ring-ink/10 p-4 sm:p-5">
           <div className="flex-1 min-w-52">
-            <p className="text-sm font-bold uppercase tracking-wider text-[#d9ccbd]">Next step</p>
             <p className="font-display text-xl font-extrabold">Do this with your own notes</p>
-            <p className="text-sm text-[#d9ccbd] mt-0.5">Upload a PDF and Rootmap builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
+            <p className="text-sm text-muted mt-0.5">Upload a PDF and Rootmap builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
           </div>
           <Link href="/login" className="btn btn-primary">Start free <ArrowRight size={18} aria-hidden /></Link>
         </div>

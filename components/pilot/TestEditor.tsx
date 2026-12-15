@@ -8,7 +8,7 @@ import { draftTests, saveTests } from "@/app/app/pilot/actions";
 function QEdit({ q, onChange, nodeName }: { q: PilotMCQ; onChange: (q: PilotMCQ) => void; nodeName: string }) {
   return (
     <div className="rounded-2xl border border-line p-3 grid gap-2">
-      <p className="text-xs font-bold uppercase tracking-wider text-muted">{nodeName}</p>
+      <p className="text-xs font-semibold text-muted">{nodeName}</p>
       <textarea className="field min-h-16" aria-label="Question" value={q.prompt} onChange={(e) => onChange({ ...q, prompt: e.target.value })} />
       {q.options.map((o, j) => (
         <div key={j} className="flex items-center gap-2">

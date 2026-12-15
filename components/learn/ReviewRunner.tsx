@@ -50,7 +50,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
     return (
       <div className="grid gap-4 max-w-2xl">
         <section className="print-card p-6" role="status">
-          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><CalendarCheck size={16} aria-hidden /> All caught up</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-muted"><CalendarCheck size={16} aria-hidden /> All caught up</p>
           <p className="mt-1 font-display text-3xl font-extrabold">{results.filter((r) => r.ok).length} of {results.length} still solid</p>
         </section>
         <ul className="card divide-y divide-line">

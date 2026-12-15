@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
-/* Rootmap: field notebook on an aubergine ground. Beige paper, mint for the one action, indigo for emphasis. */
+/* Rootmap: field notebook on beige. Near-black ink, mint for the one action, indigo for emphasis. The only dark surface is the map window. */
 :root {
-  --plum: #2b1838;
-  --plum-deep: #1f1029;
-  --night: #170b1e;
-  --ink: #221327;
-  --muted: #65566a;
+  --plum: #2a2330;
+  --plum-deep: #201a25;
+  --night: #1d1820;
+  --ink: #231c24;
+  --ink-2: #4c4048;
+  --sand: #e7d9bf;
+  --muted: #5c5055;
   --paper: #efe5d3;
   --paper-2: #e5d8c1;
   --card: #f6eddd;
@@ -20,7 +22,7 @@
   --m-green: #6cbf57;
   --m-amber: #e0a434;
   --m-gap: #c0435f;
-  --shadow: #1a0b2266;
+  --shadow: #2a1f1a33;
   --display: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable", sans-serif;
   --body: "Manrope Variable", "Noto Sans Devanagari Variable", sans-serif;
   --swift: cubic-bezier(0.23, 1, 0.32, 1);
@@ -32,6 +34,8 @@
   --color-plum-deep: var(--plum-deep);
   --color-night: var(--night);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-sand: var(--sand);
   --color-muted: var(--muted);
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
@@ -81,8 +85,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 
 /* Pill buttons: one .btn-primary per screen. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  min-height: 48px; padding: 0 22px; border-radius: 50px; font-weight: 750;
-  transition: background-color .2s, color .2s, box-shadow .2s, transform .2s var(--swift);
+  min-height: 48px; padding: 0 20px; border-radius: 12px; font-weight: 700;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .16s var(--swift);
   white-space: nowrap; cursor: pointer;
 }
 .btn:active { transform: scale(0.97); }
@@ -108,7 +112,7 @@ textarea.field { min-height: 110px; resize: vertical; }
 
 .card {
   background: var(--card); border-radius: var(--radius);
-  box-shadow: 0 1px 0 #ffffff inset, 0 8px 24px #1a0b2214, 0 0 0 1px #22132712;
+  box-shadow: 0 1px 2px #2a1f1a0f, 0 0 0 1px #231c2414;
 }
 
 /* Taped print card (hand-made detail) */
@@ -120,7 +124,7 @@ textarea.field { min-height: 110px; resize: vertical; }
 }
 
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 30px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
   font-size: .82rem; font-weight: 700; background: var(--paper-2); color: var(--ink);
 }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
@@ -169,22 +173,28 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   animation-duration: .01ms !important; transition-duration: .01ms !important;
 }
 
+/* 3D map tooltips (react-force-graph), in the house palette */
+.float-tooltip-kap, .scene-tooltip {
+  background: var(--ink) !important; color: var(--paper) !important; border-radius: 10px !important;
+  padding: 8px 12px !important; font: 500 13px/1.45 var(--body) !important; max-width: 260px; box-shadow: 0 8px 24px #2a1f1a40;
+}
+
 @layer components {
 /* Topographic contour background */
-.contours { color: #ffffff10; }
+.contours { color: #231c2414; }
 
 /* Landing: extruded, tilted sticker headline (vedh-custom-ui) */
 .extruded {
   font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: .98;
-  font-size: clamp(50px, 7vw, 112px); color: #f6ecda;
+  font-size: clamp(50px, 7vw, 112px); color: #231c24;
   transform-origin: bottom left;
   transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) rotate(-3.5deg);
   transition: transform .5s var(--swift);
   text-shadow:
-    0 1px #b9a3c4, -1px 2px #b9a3c4, -2px 3px #b9a3c4,
-    -3px 4px #8d6f9c, -4px 5px #8d6f9c,
-    -5px 6px #5e4470, -6px 7px #5e4470,
-    -7px 9px 0 #14081a;
+    0 1px #a3a8f5, -1px 2px #a3a8f5, -2px 3px #a3a8f5,
+    -3px 4px #7d83e6, -4px 5px #7d83e6,
+    -5px 6px #5a60d0, -6px 7px #5a60d0,
+    -7px 9px 0 #2a2f86;
 }
 @media (max-width: 767px) { .extruded { transform-origin: bottom center; } }
 .scribble path { stroke-dasharray: 420; stroke-dashoffset: 0; }

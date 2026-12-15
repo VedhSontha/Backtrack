@@ -9,7 +9,7 @@ import type { EventRow, MapRow, MaterialRow, TopicRow } from "@/lib/db/types";
 import type { Mastery } from "@/lib/graph/types";
 import { TopicList } from "@/components/subjects/TopicList";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
-import { ProgressRing } from "@/components/ui/ProgressRing";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SubjectMenu } from "@/components/subjects/SubjectMenu";
 import { MaterialsPanel } from "@/components/upload/MaterialsPanel";
 import { SubjectExams } from "@/components/planner/SubjectExams";
@@ -55,7 +55,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ id: st
             {map ? ` · ${p.masteredPct}% of the map understood` : ""}
           </p>
         </div>
-        <ProgressRing pct={p.pct} color={subject.color} label="Topics done" />
+        <ProgressBar pct={p.pct} color={subject.color} label="Topics done" wide />
         <SubjectMenu subjectId={subject.id} name={subject.name} published={subject.published} hasMap={Boolean(map)} />
       </header>
 

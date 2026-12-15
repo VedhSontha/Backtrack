@@ -110,20 +110,20 @@ export function MapView({
       )}
 
       {rootOk && (
-        <div className="rounded-2xl bg-plum text-paper p-4 sm:p-5 flex flex-wrap items-center gap-4">
+        <div className="rounded-2xl bg-sand text-ink p-4 sm:p-5 flex flex-wrap items-center gap-4">
           <div className="flex-1 min-w-60">
             <p className="font-display text-xl font-extrabold">
-              Fixing <span className="text-mint">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
+              Fixing <span className="text-indigo">{name(rootOk)}</span> unlocks {opened.length} {opened.length === 1 ? "concept" : "concepts"}
             </p>
-            <p className="text-[#d9ccbd] text-sm mt-1">
+            <p className="text-muted text-sm mt-1">
               {opened.slice(0, 4).map(name).join(", ")}
               {opened.length > 4 ? ` and ${opened.length - 4} more` : ""}
               {minutes ? ` · about ${minutes} min to get back on track (rough estimate)` : ""}
             </p>
           </div>
-          <div className="flex rounded-full bg-white/10 p-1" role="group" aria-label="Before or after fixing it">
+          <div className="flex rounded-xl bg-ink/5 p-1" role="group" aria-label="Before or after fixing it">
             {[false, true].map((v) => (
-              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-full text-sm font-bold ${after === v ? "bg-mint text-ink" : ""}`}>
+              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-lg text-sm font-bold ${after === v ? "bg-mint text-ink" : ""}`}>
                 {v ? "After" : "Now"}
               </button>
             ))}
@@ -138,9 +138,9 @@ export function MapView({
           <datalist id="map-concepts">{graph.nodes.map((n) => <option key={n.id} value={n.name} />)}</datalist>
           <button className="btn btn-soft">Find</button>
         </form>
-        <div className="flex rounded-full bg-paper-2 p-1" role="group" aria-label="Map view">
-          <button aria-pressed={mode === "3d"} onClick={() => setView("3d")} className={`min-h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 ${mode === "3d" ? "bg-ink text-paper" : ""}`}><Boxes size={16} aria-hidden /> 3D</button>
-          <button aria-pressed={mode === "list"} onClick={() => setView("list")} className={`min-h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-1.5 ${mode === "list" ? "bg-ink text-paper" : ""}`}><List size={16} aria-hidden /> List</button>
+        <div className="flex rounded-xl bg-paper-2 p-1" role="group" aria-label="Map view">
+          <button aria-pressed={mode === "3d"} onClick={() => setView("3d")} className={`min-h-10 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 ${mode === "3d" ? "bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10" : "text-ink-2"}`}><Boxes size={16} aria-hidden /> 3D</button>
+          <button aria-pressed={mode === "list"} onClick={() => setView("list")} className={`min-h-10 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 ${mode === "list" ? "bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10" : "text-ink-2"}`}><List size={16} aria-hidden /> List</button>
         </div>
         {mode === "3d" && <button className="grid place-items-center size-11 rounded-full bg-paper-2" onClick={() => handle.current?.fit()} aria-label="Show the whole map"><Maximize2 size={18} aria-hidden /></button>}
       </div>

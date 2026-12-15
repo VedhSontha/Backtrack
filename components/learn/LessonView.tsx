@@ -71,7 +71,7 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
   return (
     <div className="grid gap-5 max-w-3xl">
       <section className="print-card p-6 sm:p-8" aria-labelledby="key-h">
-        <p id="key-h" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><Lightbulb size={16} aria-hidden /> The key idea</p>
+        <p id="key-h" className="flex items-center gap-2 text-sm font-semibold text-muted"><Lightbulb size={16} aria-hidden /> The key idea</p>
         <p className="mt-2 font-display text-[clamp(22px,3vw,30px)] font-extrabold leading-tight">{lesson.keyIdea}</p>
       </section>
       <section className="card p-6 grid gap-3 text-[1.05rem] leading-relaxed" aria-label="Explanation">

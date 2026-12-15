@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shell/AppShell";
 import { AddSubjectButton } from "@/components/subjects/AddSubjectDialog";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
-import { ProgressRing } from "@/components/ui/ProgressRing";
+import { ProgressBar } from "@/components/ui/ProgressBar";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { subjectProgress } from "@/lib/progress";
 import { requireUser } from "@/lib/auth";
@@ -54,7 +54,7 @@ export default async function SubjectsPage() {
                         {s.published ? " · shared" : ""}
                       </span>
                     </span>
-                    <ProgressRing pct={p.pct} size={58} color={s.color} label={`${s.name} topics done`} />
+                    <ProgressBar pct={p.pct} color={s.color} label={`${s.name} topics done`} />
                   </Link>
                 </li>
               );

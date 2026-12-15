@@ -7,6 +7,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import type { Mastery, MapLink, MapNode } from "@/lib/graph/types";
 import { MASTERY_COLOR } from "@/lib/mastery";
+import { chainOf } from "@/lib/graph/chain";
 
 export type Map3DHandle = { flyTo(id: string): void; pulse(id: string): void; fit(): void };
 
@@ -20,11 +21,36 @@ export type Map3DProps = {
   onSelect?: (id: string) => void;
   handleRef?: Ref<Map3DHandle>;
   height?: number;
+  /** Slowly turn the map until someone touches it (hero and dashboard). */
+  autoRotate?: boolean;
 };
 
 type GNode = MapNode & NodeObject;
 type GLink = { source: string | GNode; target: string | GNode; strength: number };
-type Visual = { group: THREE.Group; sphere: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>; label: THREE.Sprite };
+type Visual = { group: THREE.Group; sphere: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>; label: THREE.Sprite; ring: THREE.Sprite };
+
+let ringTexture: THREE.CanvasTexture | null = null;
+/** A soft ring drawn once and shared: marks gaps, and ripples out when a concept turns green. */
+function ringSprite(): THREE.Sprite {
+  if (!ringTexture) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d")!;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(64, 64, 52, 0, Math.PI * 2);
+    ctx.stroke();
+    ringTexture = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTexture, transparent: true, depthWrite: false, opacity: 0 }));
+  s.scale.setScalar(17);
+  return s;
+}
+
+function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
+}
 
 function makeLabel(text: string): THREE.Sprite {
   const canvas = document.createElement("canvas");
@@ -59,7 +85,9 @@ function safely(fn: () => void) {
   }
 }
 
-export default function Map3DInner({ nodes, links, mastery, selectedId, highlight, onSelect, handleRef, height = 560 }: Map3DProps) {
+export default function Map3DInner({ nodes, links, mastery, selectedId, highlight, onSelect, handleRef, height = 560, autoRotate = false }: Map3DProps) {
+  const [hovered, setHovered] = useState<string | null>(null);
+  const prevMastery = useRef<Record<string, Mastery>>(mastery);
   const fg = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
   const visuals = useRef(new Map<string, Visual>());
@@ -97,9 +125,12 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Recolour / dim in place when mastery, selection or highlight change.
+  // Hovering a concept lights up its whole chain: what it builds on and what builds on it.
+  const shown = useMemo(() => (hovered ? chainOf({ nodes, links }, hovered) : highlight?.length ? highlight : null), [hovered, highlight, nodes, links]);
+
+  // Recolour / dim in place when mastery, selection, highlight or hover change.
   useEffect(() => {
-    const hi = highlight?.length ? new Set(highlight) : null;
+    const hi = shown?.length ? new Set(shown) : null;
     for (const [id, v] of visuals.current) {
       const color = new THREE.Color(MASTERY_COLOR[mastery[id] ?? "untested"]);
       const dim = hi && !hi.has(id);
@@ -108,18 +139,63 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       v.sphere.material.emissiveIntensity = dim ? 0.12 : id === selectedId ? 1.6 : 0.75;
       v.sphere.material.opacity = dim ? 0.35 : 1;
       (v.label.material as THREE.SpriteMaterial).opacity = dim ? 0.25 : 1;
-      v.group.scale.setScalar(id === selectedId ? 1.35 : 1);
+      v.group.scale.setScalar(id === selectedId ? 1.35 : id === hovered ? 1.22 : 1);
+      // Gaps carry a quiet ring so they read even when colours are hard to tell apart.
+      const ringMat = v.ring.material as THREE.SpriteMaterial;
+      ringMat.color.set(MASTERY_COLOR.gap);
+      ringMat.opacity = mastery[id] === "gap" ? (dim ? 0.15 : 0.55) : 0;
+      v.ring.scale.setScalar(17);
     }
-  }, [mastery, selectedId, highlight]);
+    // A concept that has just turned green ripples once.
+    if (!reducedMotion()) {
+      for (const [id, v] of visuals.current) {
+        if (mastery[id] === "green" && prevMastery.current[id] !== "green") ripple(v);
+      }
+    }
+    prevMastery.current = mastery;
+  }, [mastery, selectedId, shown, hovered]);
+
+  // Idle turntable: rotate slowly; pause while the pointer is over the map so a concept stays put to click;
+  // stop for good after the first press, handing control to the person.
+  const spin = useRef<{ autoRotate: boolean; autoRotateSpeed: number } | null>(null);
+  const touched = useRef(false);
+  useEffect(() => {
+    const g = fg.current;
+    if (!g || !autoRotate || reducedMotion()) return;
+    const controls = g.controls() as unknown as { autoRotate: boolean; autoRotateSpeed: number };
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.7;
+    spin.current = controls;
+  }, [autoRotate]);
+  const pauseSpin = () => spin.current && (spin.current.autoRotate = false);
+  const resumeSpin = () => spin.current && !touched.current && (spin.current.autoRotate = true);
+
+  function ripple(v: Visual) {
+    const t0 = performance.now();
+    const mat = v.ring.material as THREE.SpriteMaterial;
+    mat.color.set(MASTERY_COLOR.green);
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / 1100);
+      const ease = 1 - Math.pow(1 - k, 3);
+      v.ring.scale.setScalar(17 + ease * 34);
+      mat.opacity = 0.9 * (1 - k);
+      v.sphere.scale.setScalar(1 + 0.45 * Math.sin(Math.min(1, k * 1.6) * Math.PI));
+      if (k < 1) requestAnimationFrame(step);
+      else v.sphere.scale.setScalar(1);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function flyTo(id: string) {
+    const n = data.nodes.find((x) => x.id === id);
+    if (!n || n.x === undefined || !fg.current) return;
+    const dist = 140;
+    const r = 1 + dist / Math.max(1, Math.hypot(n.x ?? 0, n.y ?? 0, n.z ?? 0));
+    safely(() => fg.current?.cameraPosition({ x: (n.x ?? 0) * r, y: (n.y ?? 0) * r + 20, z: (n.z ?? 0) * r }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, reducedMotion() ? 0 : 1000));
+  }
 
   useImperativeHandle(handleRef, () => ({
-    flyTo(id) {
-      const n = data.nodes.find((x) => x.id === id);
-      if (!n || n.x === undefined || !fg.current) return;
-      const dist = 140;
-      const r = 1 + dist / Math.max(1, Math.hypot(n.x ?? 0, n.y ?? 0, n.z ?? 0));
-      safely(() => fg.current?.cameraPosition({ x: (n.x ?? 0) * r, y: (n.y ?? 0) * r + 20, z: (n.z ?? 0) * r }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, 1200));
-    },
+    flyTo,
     pulse(id) {
       const v = visuals.current.get(id);
       if (!v) return;
@@ -137,19 +213,29 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     },
   }));
 
-  const hiSet = highlight?.length ? new Set(highlight) : null;
+  const hiSet = shown?.length ? new Set(shown) : null;
   const endId = (e: string | GNode) => (typeof e === "string" ? e : e.id);
   const onPath = (l: GLink) => Boolean(hiSet && hiSet.has(endId(l.source)) && hiSet.has(endId(l.target)));
 
   return (
-    <div ref={wrap} className="relative w-full overflow-hidden rounded-[var(--radius)] bg-night" style={{ height }}>
+    <div
+      ref={wrap}
+      className="relative w-full overflow-hidden rounded-[var(--radius)] bg-night cursor-grab active:cursor-grabbing"
+      style={{ height }}
+      onPointerEnter={pauseSpin}
+      onPointerLeave={resumeSpin}
+      onPointerDown={() => {
+        touched.current = true;
+        pauseSpin();
+      }}
+    >
       <ForceGraph3D<GNode, GLink>
         ref={fg}
         graphData={data}
         width={width}
         height={height}
-        // The graph library skips colour management for the background, so pass the linear value of #170b1e.
-        backgroundColor="#0f0814"
+        // The graph library skips colour management for the background, so pass the linear value of #1d1820.
+        backgroundColor="#030204"
         showNavInfo={false}
         dagMode="bu"
         dagLevelDistance={40}
@@ -169,9 +255,12 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
           });
           const sphere = new THREE.Mesh(new THREE.SphereGeometry(n.fromNotes ? 5 : 4.2, 24, 16), mat);
           const label = makeLabel(n.name);
+          const ring = ringSprite();
+          // A larger invisible sphere makes small concepts easy to hover and tap.
+          const hit = new THREE.Mesh(new THREE.SphereGeometry(10, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
           const group = new THREE.Group();
-          group.add(sphere, label);
-          visuals.current.set(n.id, { group, sphere, label });
+          group.add(hit, ring, sphere, label);
+          visuals.current.set(n.id, { group, sphere, label, ring });
           return group;
         }}
         linkColor={(l) => (onPath(l) ? "#6fe3b4" : "rgba(217,204,189,0.35)")}
@@ -181,7 +270,15 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         linkDirectionalParticleSpeed={0.006}
         linkDirectionalParticleWidth={(l) => (onPath(l) ? 2.4 : 1.2)}
         linkDirectionalParticleColor={(l) => (onPath(l) ? "#6fe3b4" : "#d9ccbd")}
-        onNodeClick={(n) => onSelect?.(n.id)}
+        controlType="orbit"
+        onNodeHover={(n) => {
+          setHovered(n ? n.id : null);
+          if (wrap.current) wrap.current.style.cursor = n ? "pointer" : "grab";
+        }}
+        onNodeClick={(n) => {
+          if (onSelect) onSelect(n.id);
+          else flyTo(n.id);
+        }}
       />
     </div>
   );
