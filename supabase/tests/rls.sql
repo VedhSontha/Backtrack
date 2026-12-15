@@ -51,4 +51,35 @@ do $$ begin
   else raise exception 'FAIL: ai_cache visible to users'; end if;
 end $$;
 
+-- v3: AI usage is server-only; pilot runs are visible only to the pilot's organiser.
+do $$ begin
+  begin
+    insert into public.ai_usage (user_id, day, count) values ('00000000-0000-0000-0000-00000000000a', current_date, 0);
+    raise exception 'FAIL: user can write ai_usage';
+  exception when insufficient_privilege then raise notice 'PASS: user cannot write ai_usage';
+  end;
+  begin
+    perform public.bump_ai_usage('00000000-0000-0000-0000-00000000000a');
+    raise exception 'FAIL: user can call bump_ai_usage';
+  exception when insufficient_privilege then raise notice 'PASS: user cannot call bump_ai_usage';
+  end;
+end $$;
+insert into public.maps (id, subject_id, title) values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', 'A map');
+insert into public.pilots (id, map_id, title, code) values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000d1', 'Pilot', 'RLSCODE1');
+reset role;
+insert into public.pilot_runs (pilot_id, participant_label, user_id) values ('00000000-0000-0000-0000-0000000000e1', 'P1', '00000000-0000-0000-0000-00000000000b');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+do $$ begin
+  if (select count(*) from public.pilot_runs) = 1 then raise notice 'PASS: organiser sees pilot runs';
+  else raise exception 'FAIL: organiser cannot see pilot runs'; end if;
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+do $$ begin
+  if (select count(*) from public.pilot_runs) = 0 then raise notice 'PASS: participant cannot read pilot runs directly';
+  else raise exception 'FAIL: participant can read pilot runs'; end if;
+  if (select count(*) from public.pilots) = 0 then raise notice 'PASS: participant cannot read pilot answer keys';
+  else raise exception 'FAIL: participant can read pilots'; end if;
+end $$;
+
 rollback;
