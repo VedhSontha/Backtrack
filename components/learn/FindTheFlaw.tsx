@@ -21,7 +21,7 @@ function liveApi(mapId: string, nodeId: string): Api {
   return { create: () => post({ mode: "create", mapId, nodeId }), grade: (roundId, picked) => post({ mode: "grade", roundId, picked }) };
 }
 
-export function FindTheFlaw({ mapId, nodeId, nodeName, target, api, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; api?: Api; persist?: boolean }) {
+export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, api, persist = true }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; targetName?: string | null; api?: Api; persist?: boolean }) {
   const [round, setRound] = useState<Round | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [graded, setGraded] = useState<Graded | null>(null);
@@ -129,13 +129,24 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, api, persist = tr
       ) : (
         <>
           <p className="font-display text-2xl font-extrabold" role="status">{graded.passed ? "Sharp eyes. You caught every mistake." : "Not quite. Look at the fixes above."}</p>
-          <NextStepBar
-            mapId={mapId}
-            step={nextStepAfter({ kind: "flaw", nodeId, passed: graded.passed })}
-            nodeName={nodeName}
-            target={target}
-            note={graded.passed ? "It's now marked understood. Rootmap will check it again tomorrow so it sticks." : "Let's go over the idea once more."}
-          />
+          {(() => {
+            const step = nextStepAfter({ kind: "flaw", nodeId, passed: graded.passed, target });
+            return (
+              <NextStepBar
+                mapId={mapId}
+                step={step}
+                nodeName={step.feature === "retest" ? targetName ?? nodeName : nodeName}
+                target={target}
+                note={
+                  !graded.passed
+                    ? "Let's go over the idea once more."
+                    : step.feature === "retest"
+                      ? `${nodeName} is fixed and will be checked again tomorrow. Now see if ${targetName ?? "the original topic"} makes sense.`
+                      : "It's now marked understood. Rootmap will check it again tomorrow so it sticks."
+                }
+              />
+            );
+          })()}
         </>
       )}
     </div>

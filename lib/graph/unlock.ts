@@ -19,12 +19,23 @@ export function dependentsOf(graph: Graph, id: string): string[] {
   return out;
 }
 
-/** Concepts that fixing `rootId` opens up: its dependents not yet understood, lowest level first. */
+/**
+ * Concepts that fixing `rootId` really opens up, lowest level first: dependents not yet understood whose every
+ * prerequisite is then in place: understood or shaky (green/amber), the root itself, or another concept this
+ * fix opens. A dependent still blocked by a gap or an untested prerequisite elsewhere is not counted.
+ */
 export function unlocks(graph: Graph, rootId: string, mastery: Record<string, Mastery>): string[] {
   const d = depths(graph);
-  return dependentsOf(graph, rootId)
+  const candidates = dependentsOf(graph, rootId)
     .filter((id) => mastery[id] !== "green")
     .sort((a, b) => (d[a] ?? 0) - (d[b] ?? 0));
+  const opened = new Set<string>();
+  const ready = (p: string) => p === rootId || opened.has(p) || mastery[p] === "green" || mastery[p] === "amber";
+  // Lowest level first, so a concept's prerequisites are decided before it is.
+  for (const id of candidates) {
+    if (graph.links.filter((l) => l.target === id).every((l) => ready(l.source))) opened.add(id);
+  }
+  return candidates.filter((id) => opened.has(id));
 }
 
 /** Shortest chain of "builds on" links from the root cause up to the target, inclusive. */

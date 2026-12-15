@@ -61,6 +61,8 @@ export function RootCauseRunner({
   const [notes, setNotes] = useState<Record<string, { tag: string; text: string }[]>>({});
   const [planned, setPlanned] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  // Answers are not revealed during the diagnosis (so a follow-up isn't answered with a hint); they're shown at the end.
+  const [log, setLog] = useState<{ nodeId: string; q: MCQ; r: QuestionResult }[]>([]);
   const handle = useRef<Map3DHandle>(null);
   const loaded = useRef(new Set<string>());
 
@@ -100,6 +102,7 @@ export function RootCauseRunner({
   function answer(r: QuestionResult) {
     if (!state || !step) return;
     const d = diag[step.nodeId];
+    setLog((l) => [...l, { nodeId: step.nodeId, q: step.followUp ? d.followUp : d.main, r }]);
     const tag = r.chosen.misconceptionTag;
     const seen = r.correct ? [] : [{ tag, text: r.chosen.misconception }];
     const nodeNotes = [...(notes[step.nodeId] ?? []), ...seen];
@@ -176,6 +179,7 @@ export function RootCauseRunner({
                 key={`${step.nodeId}-${step.followUp}`}
                 label={step.followUp ? `${name(step.nodeId)} · one more, from a different angle` : `${name(step.nodeId)} · question ${state.tested + 1}`}
                 question={step.followUp ? diag[step.nodeId].followUp : diag[step.nodeId].main}
+                revealAnswer={false}
                 onDone={answer}
               />
             )}
@@ -215,6 +219,25 @@ export function RootCauseRunner({
                 <p className="font-bold flex items-center gap-2"><AlertTriangle size={18} className="text-m-gap" aria-hidden /> You were sure, but wrong, about {state.confidentMisconceptions.map(name).join(", ")}</p>
                 <p className="text-sm text-muted mt-1">Confident mistakes are the most important to fix: they feel right, so they don&apos;t get questioned.</p>
               </div>
+            )}
+
+            {log.length > 0 && (
+              <details className="card p-5">
+                <summary className="cursor-pointer font-extrabold text-lg min-h-11 flex items-center">Check your answers ({log.filter((x) => x.r.correct).length} of {log.length} right)</summary>
+                <ol className="mt-3 grid gap-4">
+                  {log.map(({ nodeId, q, r }, i) => (
+                    <li key={i} className="grid gap-1">
+                      <p className="text-sm font-bold text-muted">{name(nodeId)}</p>
+                      <p className="font-semibold whitespace-pre-line">{q.prompt}</p>
+                      <p className={r.correct ? "text-[#24603a] font-semibold" : "text-[#8a2443] font-semibold"}>
+                        {r.correct ? "✓" : "✗"} You chose: {r.chosen.text}{r.confidence === "sure" ? " (sure)" : r.confidence === "guess" ? " (guessing)" : ""}
+                      </p>
+                      {!r.correct && <p>Answer: <strong>{q.options.find((o) => o.correct)?.text}</strong>{r.chosen.misconception ? <span className="text-muted"> · Your choice usually comes from thinking: {r.chosen.misconception}</span> : null}</p>}
+                      <p className="text-muted text-sm">{q.explanation}</p>
+                    </li>
+                  ))}
+                </ol>
+              </details>
             )}
 
             {onComplete ? (
@@ -261,7 +284,7 @@ export function RootCauseRunner({
             ) : (
               <NextStepBar mapId={mapId} step={{ feature: "teachback", nodeId: target }} nodeName={name(target)} />
             )}
-            <button className="btn btn-ghost justify-self-start" onClick={() => { loaded.current.clear(); setDiag({}); setNotes({}); setState(null); setTarget(null); }}>
+            <button className="btn btn-ghost justify-self-start" onClick={() => { loaded.current.clear(); setDiag({}); setNotes({}); setLog([]); setState(null); setTarget(null); }}>
               <Search size={16} aria-hidden /> Diagnose something else
             </button>
             </>

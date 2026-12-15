@@ -13,6 +13,15 @@ describe("unlocks", () => {
   it("skips concepts already understood and sorts by level", () => {
     expect(unlocks(calc, "fractions", { derivative: "green" })).toEqual(["slope", "chainRule"]);
   });
+  it("does not count a concept that another unresolved prerequisite still blocks", () => {
+    // derivative also needs algebra, which is a gap: fixing fractions alone doesn't open it (or chain rule above it)
+    expect(unlocks(calc, "fractions", { algebra: "gap" })).toEqual(["slope"]);
+    expect(unlocks(calc, "fractions", {})).toEqual(["slope"]); // algebra untested: unknown, so not claimed
+  });
+  it("counts the whole chain once the other prerequisites are in place", () => {
+    expect(unlocks(calc, "fractions", { algebra: "green" })).toEqual(["slope", "derivative", "chainRule"]);
+    expect(unlocks(calc, "fractions", { algebra: "amber" })).toEqual(["slope", "derivative", "chainRule"]);
+  });
 });
 
 describe("recoveryPath", () => {

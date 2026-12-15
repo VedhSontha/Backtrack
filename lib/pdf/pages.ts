@@ -14,3 +14,9 @@ export function pickPages(text: string, pages: number[], maxChars = 12_000): str
   }
   return out;
 }
+
+/** Citations a student can trust: only pages whose text was actually given to write the lesson, sorted, no repeats. */
+export function validCites(cites: number[], givenText: string): number[] {
+  const given = new Set([...givenText.matchAll(/^\[page (\d+)\]/gm)].map((m) => Number(m[1])));
+  return [...new Set(cites)].filter((p) => given.has(p)).sort((a, b) => a - b);
+}

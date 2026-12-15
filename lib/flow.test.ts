@@ -20,11 +20,17 @@ describe("nextStepAfter", () => {
     expect(nextStepAfter({ kind: "flaw", nodeId: "f", passed: true })).toEqual({ feature: "review-scheduled", nodeId: "f" });
     expect(nextStepAfter({ kind: "flaw", nodeId: "f", passed: false })).toEqual({ feature: "lesson", nodeId: "f" });
   });
+  it("retests the concept the student was originally stuck on once its root cause is fixed", () => {
+    expect(nextStepAfter({ kind: "flaw", nodeId: "fractions", passed: true, target: "chain-rule" })).toEqual({ feature: "retest", nodeId: "chain-rule" });
+    expect(nextStepAfter({ kind: "flaw", nodeId: "fractions", passed: false, target: "chain-rule" })).toEqual({ feature: "lesson", nodeId: "fractions" });
+    expect(nextStepAfter({ kind: "flaw", nodeId: "f", passed: true, target: "f" })).toEqual({ feature: "review-scheduled", nodeId: "f" });
+  });
 });
 
 describe("stepHref", () => {
   it("links to the feature page for the concept, carrying the original target", () => {
     expect(stepHref("m1", { feature: "lesson", nodeId: "fractions" }, "chain-rule")).toBe("/app/map/m1/lesson?node=fractions&target=chain-rule");
     expect(stepHref("m1", { feature: "review-scheduled", nodeId: "f" })).toBe("/app/map/m1?root=f");
+    expect(stepHref("m1", { feature: "retest", nodeId: "chain-rule" }, "chain-rule")).toBe("/app/map/m1/rootcause?node=chain-rule");
   });
 });

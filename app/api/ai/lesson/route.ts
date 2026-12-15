@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { validCites } from "@/lib/pdf/pages";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { aiErrorResponse, callJSON } from "@/lib/ai/client";
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
       cacheTtlH: 24 * 7,
     });
     const check = out.check.map((q, i) => tidyMCQ(q, `${user.id}:${ctx.node.id}:l${i}`)).filter((q) => q !== null);
-    return NextResponse.json({ ...out, check, cites: out.cites.filter((p) => ctx.node.pages.includes(p) || p > 0) });
+    return NextResponse.json({ ...out, check, cites: validCites(out.cites, ctx.pageText) });
   } catch (e) {
     const { body, status } = aiErrorResponse(e);
     return NextResponse.json(body, { status });
