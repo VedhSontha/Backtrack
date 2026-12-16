@@ -6,32 +6,41 @@ import { ArrowRight } from "lucide-react";
 import { RootCauseRunner } from "@/components/learn/RootCauseRunner";
 import { LessonView } from "@/components/learn/LessonView";
 import { demoGraph } from "@/lib/demo/calculus";
-import { demoLessons } from "@/lib/demo/lessons";
-import { demoQuestions } from "@/lib/demo/questions";
-import { tidyMCQ } from "@/lib/rootcause/mcq";
+import { retestDiagnostic, sampleDiagnostic, sampleLesson } from "@/lib/demo/try";
+import type { CheckSummary } from "@/lib/checks";
+import { journey, type JourneyInput } from "@/lib/journey";
+import { JourneyCard } from "./JourneyCard";
 
 const pause = () => new Promise((r) => setTimeout(r, 250)); // feels like the real thing without pretending to be slow
 const name = (id: string) => demoGraph.nodes.find((n) => n.id === id)?.name ?? id;
+/** A sample concept's name as it reads mid-sentence: "fractions", "the derivative", "the chain rule". */
+const phrase = (id: string) => {
+  const n = name(id);
+  const lower = n[0].toLowerCase() + n.slice(1);
+  return /\brule$/i.test(n) ? `the ${lower}` : lower;
+};
 
 async function loadSample(_mapId: string, nodeId: string) {
-  const d = demoQuestions[nodeId];
   await pause();
-  return { main: tidyMCQ(d.main, `try:${nodeId}:m`)!, followUp: tidyMCQ(d.followUp, `try:${nodeId}:f`)!, repeatTags: [] };
+  return sampleDiagnostic(nodeId);
 }
 
-// The retest leads with the other question on each concept, so the first thing asked is new.
 async function loadRetest(_mapId: string, nodeId: string) {
-  const d = demoQuestions[nodeId];
   await pause();
-  return { main: tidyMCQ(d.followUp, `retry:${nodeId}:m`)!, followUp: tidyMCQ(d.main, `retry:${nodeId}:f`)!, repeatTags: [] };
+  return retestDiagnostic(nodeId);
 }
 
 async function loadLesson(_mapId: string, nodeId: string) {
   await pause();
-  return demoLessons[nodeId];
+  return sampleLesson(nodeId);
 }
 
-type Stage = { kind: "diagnose" } | { kind: "lesson"; target: string; focus: string } | { kind: "retest"; target: string; focus: string };
+type Found = JourneyInput["found"];
+/** `round` counts lesson-and-retest cycles on the same topic: the demo has one set of retest questions per concept. */
+type Stage =
+  | { kind: "diagnose" }
+  | { kind: "lesson"; target: string; found: Found; round: number; repeat: boolean }
+  | { kind: "retest"; target: string; found: Found; lesson: CheckSummary; round: number };
 
 const STEPS = ["Find the cause", "Learn it", "Try again"] as const;
 
@@ -57,77 +66,131 @@ const startFree = (
   </div>
 );
 
-/** The public demo: one full learning cycle on a sample map. Fixed questions, no AI calls, nothing saved. */
-export function TryDiagnosis() {
+/**
+ * The public demo: one full learning cycle on a sample map. Fixed questions, no AI calls, nothing saved.
+ * `intro` (the page's welcome) shows until a topic is picked; then `bar`, a slim header, gives the questions the room.
+ * `topic` starts straight on one concept (the landing page's slope example links here with it).
+ */
+export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.ReactNode; bar?: React.ReactNode; footnote?: React.ReactNode; topic?: string | null }) {
   const [stage, setStage] = useState<Stage>({ kind: "diagnose" });
+  const [first, setFirst] = useState(topic && demoGraph.nodes.some((n) => n.id === topic) ? topic : null);
+  const [started, setStarted] = useState(Boolean(first));
   const top = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
-  if (stage.kind === "lesson")
-    return (
+  let body: React.ReactNode;
+  if (stage.kind === "lesson") {
+    const { target, found, round, repeat } = stage;
+    body = (
       <div className="grid gap-5">
         <Steps at={1} />
-        <p className="max-w-2xl text-muted">A short lesson on {name(stage.focus)}, then two quick checks. With your own notes, the lesson is written from your pages and cites them.</p>
+        <p className="max-w-2xl text-muted">
+          {repeat
+            ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, Rootmap writes a fresh one.`
+            : `A short lesson on ${name(found.focus)}, then two quick checks. With your own notes, the lesson is written from your pages and cites them.`}
+        </p>
         <LessonView
+          key={`lesson-${round}`}
           mapId="sample"
-          nodeId={stage.focus}
-          nodeName={name(stage.focus)}
+          nodeId={found.focus}
+          nodeName={name(found.focus)}
           load={loadLesson}
           persist={false}
-          onComplete={() => {
-            setStage({ kind: "retest", target: stage.target, focus: stage.focus });
+          onComplete={(checks) => {
+            setStage({ kind: "retest", target, found, lesson: checks, round });
             top();
           }}
         />
       </div>
     );
-
-  if (stage.kind === "retest")
-    return (
+  } else if (stage.kind === "retest") {
+    const { target, found, lesson, round } = stage;
+    // Checks that didn't hold: ask about that concept again before the target, so a right answer there can't hide
+    // it. When the lesson was on the target itself, it takes two right answers on it instead of one.
+    const recheck = !lesson.passed && found.focus !== target;
+    const twice = !lesson.passed && found.focus === target;
+    body = (
       <div className="grid gap-5">
         <Steps at={2} />
-        <p className="max-w-2xl text-muted">Now the same diagnosis on {name(stage.target)} again, leading with different questions. In the full app each retest gets fresh questions.</p>
+        <p className="max-w-2xl text-muted">
+          {recheck
+            ? `Your ${name(found.focus)} checks were ${lesson.right} of ${lesson.total}, so first a question on ${phrase(found.focus)}, then ${phrase(target)} again.`
+            : twice
+              ? `Your ${name(found.focus)} checks were ${lesson.right} of ${lesson.total}, so this time it takes two right answers on ${phrase(target)}.`
+              : `Now the same diagnosis on ${phrase(target)} again.`}
+          {round > 1 ? " The demo has one set of these questions per concept, so you've seen them before; with your own notes they're new every time." : " All new questions: you haven't seen any of them yet."}
+        </p>
         <RootCauseRunner
-          key="retest"
+          key={`retest-${round}`}
           mapId="sample"
           subjectId=""
           graph={demoGraph}
           mastery={{}}
           recentGreen={[]}
-          initialTarget={stage.target}
+          initialTarget={target}
           loadQuestions={loadRetest}
           persist={false}
           allowRestart={false}
+          checkFirst={recheck ? [found.focus] : undefined}
+          confirm={twice ? [target] : undefined}
+          summary={({ state, attempts }) => {
+            const j = journey({ target, found, lesson, retest: { attempts, results: state.results, root: state.root }, round }, name, phrase);
+            const next = j.next;
+            return (
+              <JourneyCard
+                j={j}
+                nextLabel={next ? `${next === found.focus ? "Learn" : "Now learn"} ${name(next)}${next === found.focus ? " again" : ""}` : null}
+                onNext={() => {
+                  if (!next) return;
+                  // A different concept next (a gap the retest found further down, or the target itself): the latest
+                  // answers put the trouble there.
+                  setStage({ kind: "lesson", target, found: next === found.focus ? found : { kind: "gap", focus: next, why: [] }, round: round + 1, repeat: next === found.focus });
+                  top();
+                }}
+              />
+            );
+          }}
           demoActions={
             <div className="grid gap-3">
               {startFree}
-              <button className="btn btn-ghost justify-self-start" onClick={() => setStage({ kind: "diagnose" })}>Start over with another topic</button>
+              <button className="btn btn-ghost justify-self-start" onClick={() => { setFirst(null); setStage({ kind: "diagnose" }); setStarted(false); top(); }}>Start over with another topic</button>
             </div>
           }
         />
       </div>
     );
+  } else
+    body = (
+      <div className="grid gap-5">
+        <Steps at={0} />
+        <RootCauseRunner
+          key={`diagnose-${first ?? "pick"}`}
+          mapId="sample"
+          subjectId=""
+          graph={demoGraph}
+          mastery={{}}
+          recentGreen={[]}
+          initialTarget={first}
+          loadQuestions={loadSample}
+          persist={false}
+          continueLabel={(f) => (f ? `Learn ${f} now` : "Continue")}
+          onStart={() => setStarted(true)}
+          onComplete={(r) => {
+            if (!r.focus || r.kind === "clear") return;
+            setStage({ kind: "lesson", target: r.target, found: { kind: r.kind, focus: r.focus, why: r.why }, round: 1, repeat: false });
+            top();
+          }}
+          demoActions={startFree}
+        />
+      </div>
+    );
 
   return (
-    <div className="grid gap-5">
-      <Steps at={0} />
-      <RootCauseRunner
-        key="diagnose"
-        mapId="sample"
-        subjectId=""
-        graph={demoGraph}
-        mastery={{}}
-        recentGreen={[]}
-        initialTarget={null}
-        loadQuestions={loadSample}
-        persist={false}
-        continueLabel={(f) => (f ? `Learn ${f} now` : "Continue")}
-        onComplete={(r) => {
-          if (!r.focus) return;
-          setStage({ kind: "lesson", target: r.target, focus: r.focus });
-          top();
-        }}
-        demoActions={startFree}
-      />
-    </div>
+    <>
+      {started || stage.kind !== "diagnose" ? bar : intro}
+      <div className="px-5 md:px-10 pt-5 pb-8 sm:py-8">
+        {body}
+        {footnote}
+      </div>
+    </>
   );
 }

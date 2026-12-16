@@ -1,14 +1,8 @@
 import type { MCQ } from "@/lib/rootcause/mcq";
+import { q } from "./build";
 
 // Hand-written diagnostic questions for the sample calculus map (used by /try: no account, no AI calls).
 // Every wrong option names the misconception it reveals, like the AI-written ones do.
-
-type O = [text: string, correct: boolean, tag?: string, misconception?: string];
-const q = (prompt: string, explanation: string, ...opts: O[]): MCQ => ({
-  prompt,
-  explanation,
-  options: opts.map(([text, correct, tag = "", misconception = ""]) => ({ text, correct, misconceptionTag: tag, misconception })),
-});
 
 export const demoQuestions: Record<string, { main: MCQ; followUp: MCQ }> = {
   fractions: {

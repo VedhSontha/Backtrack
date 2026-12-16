@@ -14,7 +14,7 @@ That leads into one connected loop: a lesson from your own notes → **Teach-Bac
 TODO: paste the summary from /app/pilot/[id] ("Copy summary"). Include: how many joined, how many completed, average before/after, how many improved / same / worse, and the "was the diagnosis right?" answers. State the limits: small sample, no control group, post-quiz straight after the session.
 
 ## How we built it
-Next.js 16 + React 19 + Tailwind 4 on Vercel; Supabase (Postgres with row-level security, anonymous guest accounts, private storage); Google Gemini (free tier) with JSON-schema structured output validated by zod; react-force-graph-3d / three.js with bloom for the map; pdf.js in the browser. Diagnosis grading is local, so a full Root Cause run costs about one AI call per concept and stays within free limits. 100+ unit tests cover the diagnosis engine, unlock/recovery path, retention schedule and pilot scoring.
+Next.js 16 + React 19 + Tailwind 4 on Vercel; Supabase (Postgres with row-level security, anonymous guest accounts, private storage); Google Gemini (free tier) with JSON-schema structured output validated by zod; react-force-graph-3d / three.js with bloom for the map; pdf.js in the browser. Diagnosis grading is local, so a full Root Cause run costs about one AI call per concept and stays within free limits. 278 unit tests cover the diagnosis engine, unlock/recovery path, retention schedule, pilot scoring and the public demo (no answer letter is right more than half the time; a retest never repeats a question).
 
 ## Challenges
 - Making the diagnosis adaptive but cheap: tagging every wrong option with a misconception so answers are graded instantly without an AI call.

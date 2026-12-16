@@ -81,6 +81,10 @@ export default function Home() {
               </article>
             ))}
           </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href="/try?topic=slope" className="btn btn-primary">Try this exact problem <ArrowRight size={18} aria-hidden /></Link>
+            <p className="text-muted">Same question, no account. See which student you are.</p>
+          </div>
         </div>
       </section>
 

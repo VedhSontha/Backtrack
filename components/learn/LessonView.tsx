@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Lightbulb, Loader2, RotateCcw } from "lucide-react";
 import type { LessonOut } from "@/lib/ai/schemas";
 import { nextStepAfter } from "@/lib/flow";
+import { summarizeChecks, type CheckSummary } from "@/lib/checks";
 import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
 import { QuestionCard, type QuestionResult } from "./QuestionCard";
 import { NextStepBar } from "./NextStepBar";
@@ -18,7 +19,7 @@ async function fetchLesson(mapId: string, nodeId: string): Promise<Lesson> {
   return body;
 }
 
-export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean; onComplete?: () => void }) {
+export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean; onComplete?: (checks: CheckSummary) => void }) {
   const { save, retry } = useSave();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,15 +42,15 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
     setResults(all);
     if (lesson && all.length >= lesson.check.length) {
       setPhase("done");
-      const score = all.filter((x) => x.correct && x.confidence !== "guess").length;
+      const sum = summarizeChecks(all);
       if (persist)
         save(() => recordOutcome({
           mapId,
           nodeId,
-          mastery: score >= 2 ? "amber" : null,
+          mastery: sum.passed ? "amber" : null,
           ifCurrentIn: ["gap", "untested"],
           misconceptions: all.filter((x) => !x.correct).map((x) => ({ tag: x.chosen.misconceptionTag, text: x.chosen.misconception })),
-          session: `Lesson on ${nodeName}: ${score}/${all.length} checks`,
+          session: `Lesson on ${nodeName}: ${sum.right}/${sum.total} checks right, ${sum.sure} sure`,
         }));
     }
   }
@@ -69,7 +70,8 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
       </div>
     );
 
-  const score = results.filter((x) => x.correct && x.confidence !== "guess").length;
+  const sum = summarizeChecks(results);
+  const unsureRight = sum.right - sum.sure;
   return (
     <div className="grid gap-5 max-w-3xl">
       <SaveNotice retry={retry} />
@@ -97,12 +99,13 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
       {phase === "done" && (
         <>
           <div className="card p-5" role="status">
-            <p className="font-display text-2xl font-extrabold">{score} of {lesson.check.length} confidently right</p>
-            <p className="text-muted mt-1">{score >= 2 ? (onComplete ? "Good. Now see if it holds up." : "Good. Now prove it: explain it to a classmate in your own words.") : "Not there yet. Read the explanation again, then retry the checks, or carry on and see what the next step finds."}</p>
-            {onComplete && <button className="btn btn-primary btn-sm mt-3 mr-2" onClick={onComplete}>Continue</button>}
-            {score < 2 && <button className="btn btn-soft btn-sm mt-3" onClick={() => { setResults([]); setPhase("read"); }}><RotateCcw size={16} aria-hidden /> Read again</button>}
+            <p className="font-display text-2xl font-extrabold">{sum.right} of {sum.total} right</p>
+            {unsureRight > 0 && <p className="mt-1 font-semibold">You got {unsureRight === 1 ? "one" : unsureRight} of them right without being sure.</p>}
+            <p className="text-muted mt-1">{sum.passed ? (onComplete ? "Good. Now see if it holds up." : "Good. Now prove it: explain it to a classmate in your own words.") : "Not there yet. Read the explanation again, then retry the checks, or carry on and see what the next step finds."}</p>
+            {onComplete && <button className="btn btn-primary btn-sm mt-3 mr-2" onClick={() => onComplete(sum)}>Continue</button>}
+            {!sum.passed && <button className="btn btn-soft btn-sm mt-3" onClick={() => { setResults([]); setPhase("read"); }}><RotateCcw size={16} aria-hidden /> Read again</button>}
           </div>
-          {score >= 2 && !onComplete && <NextStepBar mapId={mapId} step={nextStepAfter({ kind: "lesson", nodeId })} nodeName={nodeName} target={target} note="Explaining it is the best test of understanding." />}
+          {sum.passed && !onComplete &&<NextStepBar mapId={mapId} step={nextStepAfter({ kind: "lesson", nodeId })} nodeName={nodeName} target={target} note="Explaining it is the best test of understanding." />}
         </>
       )}
     </div>

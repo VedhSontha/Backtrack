@@ -44,8 +44,8 @@ const name = (id: string) => demoGraph.nodes.find((n) => n.id === id)?.name ?? i
 function cardFor(id: string) {
   const root = rootCauseOf(demoGraph, demoMastery, id);
   if (!root) return { root: null, title: name(id), line: `${name(id)} and everything under it are solid in this sample. Try one with a red node above it.`, path: [id] };
-  if (root === id) return { root, title: name(id), line: `${name(id)} itself is the gap here. Everything it needs is already in place.`, path: [id] };
-  return { root, title: name(root), line: `${name(id)} keeps going wrong because ${name(root)}, underneath it, is still shaky.`, path: recoveryPath(demoGraph, root, id) };
+  if (root === id) return { root, title: name(id), line: `The gap is in ${name(id)} itself. Everything it needs is already in place.`, path: [id] };
+  return { root, title: name(root), line: `Stuck on ${name(id)}? The gap is further down: ${name(root)}.`, path: recoveryPath(demoGraph, root, id) };
 }
 
 export function HeroMap() {
@@ -59,7 +59,7 @@ export function HeroMap() {
           <StillMap />
         ) : (
           <div role="img" aria-label="Example 3D concept map from calculus notes. Click a concept to see what's underneath it.">
-            <Map3D nodes={demoGraph.nodes} links={demoGraph.links} mastery={demoMastery} highlight={card.path} selectedId={card.root ?? picked} onSelect={setPicked} height={460} autoRotate />
+            <Map3D nodes={demoGraph.nodes} links={demoGraph.links} mastery={demoMastery} highlight={card.path} selectedId={card.root ?? picked} onSelect={setPicked} height={460} autoRotate insetBottom={84} />
           </div>
         )}
         {!still && <p className="pointer-events-none absolute top-3 right-4 text-xs text-[#d9ccbd]">Click any concept</p>}

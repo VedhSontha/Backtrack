@@ -107,7 +107,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
               <h2 id="lines-h" className="text-xl font-extrabold">Your working</h2>
               <ol className="mt-3 grid gap-1.5 font-mono text-[0.95rem]">
                 {result.lines.map((l, i) => (
-                  <li key={i} className={`rounded-lg px-3 py-1.5 ${i === result.brokenLine ? "bg-m-gap/15 ring-2 ring-m-gap" : i > result.brokenLine && result.brokenLine >= 0 ? "opacity-50" : ""}`}>
+                  <li key={i} className={`rounded-lg px-3 py-1.5 ${i === result.brokenLine ? "bg-m-gap/15 ring-2 ring-m-gap" : i > result.brokenLine && result.brokenLine >= 0 ? "text-muted" : ""}`}>
                     {l}
                     {i === result.brokenLine && <span className="block font-sans text-sm font-bold text-[#8a2443]">This is where it goes wrong</span>}
                   </li>

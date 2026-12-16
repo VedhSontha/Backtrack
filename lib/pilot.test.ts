@@ -1,8 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { nextLabel, pilotCode, pilotSummary, scoreTest, toCSV, weakestNode, type PilotMCQ, type RunLite } from "./pilot";
+import { nextLabel, pilotCode, pilotSummary, scoreTest, shuffleQuiz, toCSV, weakestNode, type PilotMCQ, type RunLite } from "./pilot";
 
 const q = (id: string, nodeId: string, answer = 0): PilotMCQ => ({ id, nodeId, prompt: `Q ${id}`, options: ["a", "b", "c", "d"], answer });
 const test6 = ["1", "2", "3", "4", "5", "6"].map((id, i) => q(id, i < 3 ? "slope" : "fractions"));
+
+describe("shuffleQuiz", () => {
+  // An AI draft often puts the right answer first; participants must not be able to spot that.
+  const drafted = test6.map((x) => ({ ...x, options: [`right ${x.id}`, `wrong ${x.id}a`, `wrong ${x.id}b`, `wrong ${x.id}c`], answer: 0 }));
+
+  it("keeps the answer key pointing at each question's right option", () => {
+    for (const x of shuffleQuiz(drafted, "pilot-a")) expect(x.options[x.answer]).toBe(`right ${x.id}`);
+  });
+
+  it("keeps each question's options, prompt and concept", () => {
+    shuffleQuiz(drafted, "pilot-a").forEach((x, i) => {
+      expect(x.options.slice().sort()).toEqual(drafted[i].options.slice().sort());
+      expect([x.id, x.nodeId, x.prompt]).toEqual([drafted[i].id, drafted[i].nodeId, drafted[i].prompt]);
+    });
+  });
+
+  it("spreads the right answers: no position holds more than two of six", () => {
+    for (const seed of ["pilot-a", "pilot-b", "x"]) {
+      const at = [0, 0, 0, 0];
+      for (const x of shuffleQuiz(drafted, seed)) at[x.answer]++;
+      expect(Math.max(...at)).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("works on questions with fewer than four options", () => {
+    const three = drafted.map((x) => ({ ...x, options: x.options.slice(0, 3) }));
+    for (const x of shuffleQuiz(three, "s")) {
+      expect(x.options).toHaveLength(3);
+      expect(x.options[x.answer]).toBe(`right ${x.id}`);
+    }
+  });
+});
 
 describe("scoreTest", () => {
   it("scores 4 of 6 as 67%", () => {

@@ -9,7 +9,7 @@ import { AIError, callJSON } from "@/lib/ai/client";
 import { PilotTestsSchema } from "@/lib/ai/schemas";
 import { PILOT_TESTS_SYSTEM, pilotUserText } from "@/lib/ai/prompts/pilot";
 import { depths } from "@/lib/graph/dag";
-import { pilotCode, type PilotMCQ } from "@/lib/pilot";
+import { pilotCode, shuffleQuiz, type PilotMCQ } from "@/lib/pilot";
 import type { MapRow } from "@/lib/db/types";
 
 export async function createPilot(form: FormData): Promise<void> {
@@ -54,8 +54,9 @@ export async function draftTests(pilotId: string): Promise<{ error?: string }> {
     const ids = new Set(m.nodes.map((n) => n.id));
     const pairs = out.pairs.filter((p) => ids.has(p.nodeId));
     if (pairs.length < 4) throw new AIError("invalid");
-    const test_a: PilotMCQ[] = pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a }));
-    const test_b: PilotMCQ[] = pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b }));
+    // Spread the right answers over A–D: a draft often puts them first, and participants would spot it.
+    const test_a: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a })), `${pilotId}:a`);
+    const test_b: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b })), `${pilotId}:b`);
     await supabase.from("pilots").update({ test_a, test_b }).eq("id", pilotId);
     revalidatePath(`/app/pilot/${pilotId}`);
     return {};

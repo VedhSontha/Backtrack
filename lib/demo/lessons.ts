@@ -1,17 +1,12 @@
 import type { LessonOut } from "@/lib/ai/schemas";
 import type { MCQ } from "@/lib/rootcause/mcq";
+import { q } from "./build";
 
 // Hand-written short lessons for the sample calculus map, so /try can run a whole learning cycle
 // (diagnose → learn → try again) with no account and no AI calls. Checks are new questions, not the
 // diagnostic ones, and every wrong option names the misconception it reveals.
 
-type O = [text: string, correct: boolean, tag?: string, misconception?: string];
-const q = (prompt: string, explanation: string, ...opts: O[]): MCQ => ({
-  prompt,
-  explanation,
-  options: opts.map(([text, correct, tag = "", misconception = ""]) => ({ text, correct, misconceptionTag: tag, misconception })),
-});
-const L = (keyIdea: string, explanation: string, workedExample: string, ...check: MCQ[]): LessonOut => ({ keyIdea, explanation, workedExample, cites: [], check });
+const L =(keyIdea: string, explanation: string, workedExample: string, ...check: MCQ[]): LessonOut => ({ keyIdea, explanation, workedExample, cites: [], check });
 
 const ONE_PART = "Simplifying means dividing only the top (or only the bottom).";
 const RUN_RISE = "Puts the run on top: run over rise.";

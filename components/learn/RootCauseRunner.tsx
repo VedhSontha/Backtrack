@@ -5,7 +5,8 @@ import Link from "next/link";
 import { AlertTriangle, CalendarPlus, Loader2, Network, Search } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
 import { diagRound, finishRound } from "@/lib/rootcause/round";
-import { nextStep, outcome, recordAnswer, startRun, type NodeResult, type RCState } from "@/lib/rootcause/engine";
+import { nextStep, outcome, recordAnswer, startRun, type NodeResult, type Outcome, type RCState } from "@/lib/rootcause/engine";
+import type { Attempt } from "@/lib/journey";
 import type { MCQ } from "@/lib/rootcause/mcq";
 import { estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
 import { depths } from "@/lib/graph/dag";
@@ -52,6 +53,10 @@ export function RootCauseRunner({
   demoActions,
   continueLabel,
   allowRestart = true,
+  onStart,
+  checkFirst,
+  confirm,
+  summary,
 }: {
   mapId: string;
   subjectId: string;
@@ -64,14 +69,25 @@ export function RootCauseRunner({
   /** Save results to the account (off in previews). */
   persist?: boolean;
   /** Pilot mode: replaces the next-step links with one Continue button. */
-  /** `focus`: what to learn next: the confirmed gap, else a likely weak spot (a slip or a guess), else null. */
-  onComplete?: (r: { target: string; root: string | null; rootName: string | null; focus: string | null; confident: string[] }) => void;
+  /**
+   * `focus`: what to learn next: the confirmed gap, else a likely weak spot (a slip, or a right answer you weren't sure of), else null.
+   * `kind`: which of those it is. `why`: what the wrong answers on the focus suggested.
+   */
+  onComplete?: (r: { target: string; root: string | null; rootName: string | null; focus: string | null; confident: string[]; kind: Outcome["kind"]; why: string[] }) => void;
   /** Label for the button that calls onComplete. */
   continueLabel?: (focusName: string | null) => string;
   /** Show "Diagnose something else" at the end (off when the page offers its own way to start over). */
   allowRestart?: boolean;
   /** Public demo: no links into an account; these actions replace the next step. */
   demoActions?: React.ReactNode;
+  /** Called when the student picks the concept to diagnose. */
+  onStart?: (target: string) => void;
+  /** Concepts to check before the target: a retest after a lesson whose checks went badly. */
+  checkFirst?: string[];
+  /** Concepts that need two right, sure answers: the target, after a lesson on it whose checks failed. */
+  confirm?: string[];
+  /** Replaces the result card at the end (the demo's journey). Gets the finished run and every answer, in order. */
+  summary?: (r: { state: RCState; attempts: Attempt[] }) => React.ReactNode;
 }) {
   // The 3D map is only shown on wide screens: don't start WebGL on phones where it's hidden.
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
@@ -80,7 +96,7 @@ export function RootCauseRunner({
   const levels = useMemo(() => depths(graph), [graph]);
   const [target, setTarget] = useState<string | null>(initialTarget && graph.nodes.some((n) => n.id === initialTarget) ? initialTarget : null);
   const [query, setQuery] = useState("");
-  const [state, setState] = useState<RCState | null>(() => (target ? startRun(graph, target, { knownGreen: new Set(recentGreen) }) : null));
+  const [state, setState] = useState<RCState | null>(() => (target ? startRun(graph, target, { knownGreen: new Set(recentGreen), checkFirst, confirm }) : null));
   // When a diagnosis finishes, move its concepts to a new round of questions for next time (the demo has fixed questions).
   const finished = state?.done ? state.order.join("|") : null;
   useEffect(() => {
@@ -103,6 +119,12 @@ export function RootCauseRunner({
     for (const [id, r] of Object.entries(state?.results ?? {})) m[id] = RESULT_TO_MASTERY[r];
     return m;
   }, [mastery, state]);
+
+  // When the run ends, step back to the whole map: the lit path from the topic down to the root cause.
+  const done = Boolean(state?.done);
+  useEffect(() => {
+    if (done) handle.current?.fit();
+  }, [done]);
 
   // Load the questions for the concept being asked (once per concept).
   const askId = step?.nodeId ?? null;
@@ -127,7 +149,8 @@ export function RootCauseRunner({
 
   function begin(id: string) {
     setTarget(id);
-    setState(startRun(graph, id, { knownGreen: new Set(recentGreen) }));
+    setState(startRun(graph, id, { knownGreen: new Set(recentGreen), checkFirst, confirm }));
+    onStart?.(id);
   }
 
   function answer(r: QuestionResult) {
@@ -221,13 +244,15 @@ export function RootCauseRunner({
 
         {state.done && (
           <div className="grid gap-4">
-            {state.root ? (
+            {summary ? (
+              summary({ state, attempts: log.map(({ nodeId, r }) => ({ nodeId, correct: r.correct, confidence: r.confidence })) })
+            ) : state.root ? (
               <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
                 <h2 id="root-h" className="font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Your root cause is</span>{name(state.root)}</h2>
                 <p className="mt-3 text-lg">
                   {state.root === target
-                    ? `The trouble is in ${name(target)} itself, not in what it builds on.`
-                    : `${name(target)} isn't clicking because ${name(state.root)}, underneath it, isn't solid yet.`}
+                    ? `The trouble is in ${name(target)} itself, not further down.`
+                    : `You're stuck on ${name(target)} because of a gap further down: ${name(state.root)}.`}
                 </p>
                 {opened.length > 0 && (
                   <p className="mt-2 text-muted">Fixing it unlocks <strong className="text-ink">{opened.length}</strong> {opened.length === 1 ? "concept" : "concepts"}{minutes ? `. About ${minutes} min to get back on track (rough estimate).` : "."}</p>
@@ -247,7 +272,7 @@ export function RootCauseRunner({
             ) : out?.kind === "unsure" ? (
               <section className="card p-6" aria-labelledby="root-h">
                 <h2 id="root-h" className="text-2xl font-extrabold">No gap found, but you weren&apos;t sure</h2>
-                <p className="mt-2">Every answer was right, but you guessed on {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Rootmap can confirm. Explaining it in your own words is a quick way to check.</p>
+                <p className="mt-2">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Rootmap can confirm. Explaining it in your own words is a quick way to check.</p>
               </section>
             ) : (
               <section className="card p-6" aria-labelledby="root-h">
@@ -272,7 +297,7 @@ export function RootCauseRunner({
                       <p className="text-sm font-bold text-muted">{name(nodeId)}</p>
                       <p className="font-semibold whitespace-pre-line">{q.prompt}</p>
                       <p className={r.correct ? "text-[#24603a] font-semibold" : "text-[#8a2443] font-semibold"}>
-                        {r.correct ? "✓" : "✗"} You chose: {r.chosen.text}{r.confidence === "sure" ? " (sure)" : r.confidence === "guess" ? " (guessing)" : ""}
+                        {r.correct ? "✓" : "✗"} You chose: {r.chosen.text}{r.confidence === "sure" ? " (sure)" : r.confidence === "guess" ? " (guessing)" : " (not sure)"}
                       </p>
                       {!r.correct && <p>Answer: <strong>{q.options.find((o) => o.correct)?.text}</strong>{r.chosen.misconception ? <span className="text-muted"> · Your choice usually comes from thinking: {r.chosen.misconception}</span> : null}</p>}
                       <p className="text-muted text-sm">{q.explanation}</p>
@@ -283,7 +308,20 @@ export function RootCauseRunner({
             )}
 
             {onComplete && (focus || !demoActions) ? (
-              <button className="btn btn-primary justify-self-start" onClick={() => onComplete({ target, focus, root: state.root, rootName: state.root ? name(state.root) : null, confident: state.confidentMisconceptions.map(name) })}>
+              <button
+                className="btn btn-primary justify-self-start"
+                onClick={() =>
+                  onComplete({
+                    target,
+                    focus,
+                    root: state.root,
+                    rootName: state.root ? name(state.root) : null,
+                    confident: state.confidentMisconceptions.map(name),
+                    kind: out?.kind ?? "clear",
+                    why: focus ? [...new Set((notes[focus] ?? []).map((n) => n.text).filter(Boolean))] : [],
+                  })
+                }
+              >
                 {continueLabel ? continueLabel(focus ? name(focus) : null) : "Continue"}
               </button>
             ) : (

@@ -51,6 +51,7 @@ This document has two parts.
 - [H8. Next steps, in order](#h8-next-steps-in-order)
 - [H9. Verification commands](#h9-verification-commands)
 - [H10. Who decides what](#h10-who-decides-what)
+- [H11. Skills used, and where they live](#h11-skills-used-and-where-they-live)
 
 ---
 
@@ -67,12 +68,11 @@ This document has two parts.
 | Deadline | **Thu 17 Dec 2026, 11:45 PM PST = Fri 18 Dec 2026, 1:15 PM IST.** Aim to submit by noon IST Friday. |
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
 | Git branch | `build/rootmap` (all work is here; **no remote yet**, nothing has been pushed) |
-| Last commit | `7ebe4c7` (15 Dec 2026, 23:06 IST): "fix: honest diagnosis, no-WebGL fallback, mobile layouts, full /try cycle" |
-| Working tree | Clean at the time of writing (this file is the only new change) |
-| Tests | **197 passing** across 23 test files (Vitest). Type-check and lint clean. Production build passes. |
+| Last commit | `c2f835d` (15 Dec 2026): this record. The second-review fixes (section 16.3) are in the working tree, not committed yet |
+| Tests | **278 passing** across 27 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
 | Live status | **Not yet connected to a real database or AI.** Every screen has been checked in the browser with sample data; the live paths (sign-in, saving, AI generation) wait for `.env.local`. |
-| Outside review score | **76 / 100** (before the latest fixes). See [section 16](#16-the-outside-review-and-what-we-fixed). |
+| Outside review score | **76 / 100**, then **84 / 100** on the second review. Later reviews gave findings without a new score; all code findings are fixed (sections 16.3, 16.4). See [section 16](#16-the-outside-review-and-what-we-fixed). |
 
 ---
 
@@ -261,12 +261,12 @@ These come from the user during the project. Several are quoted exactly because 
 |---|---|---|---|
 | 1 | **Loading screen** | The Rootmap mark draws itself while concept dots gather; skipped on repeat visits in the same tab; fades under reduced motion. Beige background, indigo dots. | ✅ |
 | 2 | **Landing page** `/` | Extruded tilted headline "Find the gap behind the gap."; a **clickable 3D hero map** (click any concept and the taped card shows that concept's root cause and lights the path back); the two-students example; "How it works" as a list beside one turnable 3D object per step; honest FAQ; pilot method (no results claimed). | ✅ |
-| 3 | **Public demo** `/try` | **No account.** A full learning cycle on a sample calculus map: (1) find the cause, (2) a short lesson with 2 checks, (3) try again with the other question first. 16 concepts, 33 hand-written diagnostic questions and 16 hand-written lessons. No AI calls, nothing saved. | ✅ |
+| 3 | **Public demo** `/try` | **No account.** A full learning cycle on a sample calculus map: (1) find the cause, (2) a short lesson with 2 checks, (3) try again with **new questions never seen before** (a separate retest bank), checking the lesson's concept first when its checks failed, and ending on a **journey card** (Before, Practised, After) that only claims what the answers show. 16 concepts, 32 diagnostic questions, 32 retest questions and 16 lessons, all hand-written; options shuffled so no letter is always right. The welcome collapses to a slim header once a topic is picked, so the question fits on a phone screen. `/try?topic=slope` starts straight on the landing page's example. No AI calls, nothing saved. | ✅ |
 | 4 | **Sign-in** `/login` | Email + password, or **Continue as guest** (Supabase anonymous sign-in). A guest can upgrade to email later in Settings. | 🔌 |
 | 5 | **Dashboard** `/app` | A "next move" hero: your weakest foundation (or what to diagnose next), why it matters ("Fix this and 6 concepts above it stop being blocked"), the main button, a small 3D map, a mastery strip; then subjects as a ruled list, "Coming up" exams, today's to-dos, reviews due, and a guest banner. | ✅ layout (sample data) · 🔌 live |
 | 6 | **Subjects and topics** `/app/subjects`, `/app/subjects/[id]` | Add a subject (name, colour, icon); topics with status (not started / in progress / done), checkboxes, notes; materials panel (upload PDF or paste text); exams for the subject; progress bars. | ✅ layout · 🔌 live |
 | 7 | **Upload → concept map** | PDF text is extracted **in the browser** (pdf.js), capped at 60 pages / 120,000 characters with a warning. The AI pulls out 20–40 concepts with "needed first" links, a 2-line summary, source pages and a `fromNotes` flag. Loops are broken by dropping the weakest link. Optionally adds the concepts as topics. | 🔌 (code + tests done) |
-| 8 | **3D concept map** `/app/map/[id]` | Glowing nodes with bloom, labels, particles flowing along links; foundations first (left to right on wide screens, bottom to top on phones); hover lights a concept's whole chain; click flies to it and opens a side panel (a bottom sheet on phones); search; **Now / After toggle** showing what fixing the root unlocks; "Show the whole map"; legend; **list view** of the same map. Falls back to the list when WebGL is unavailable. | ✅ (sample data) |
+| 8 | **3D concept map** `/app/map/[id]` | Glowing nodes with bloom, particles flowing along links; foundations first (left to right on wide screens, bottom to top on phones), each concept pinned near one plane facing the camera so the map fills the frame; **HTML labels** at a fixed readable size (12–14 px by frame width, never blurred by the glow), and labels that would overlap give way to more important ones (selected, path, gaps, shaky, best connected); hover lights a concept's whole chain; a highlighted path (the root cause on the landing page, Now/After, the end of a diagnosis) dims everything else; click flies to it head-on and opens a side panel (a bottom sheet on phones); search; **Now / After toggle** showing what fixing the root unlocks; "Show the whole map"; legend; **list view** of the same map. Re-frames itself while the layout settles, until touched. Falls back to the list when WebGL is unavailable. The landing hero sways gently instead of spinning. | ✅ (sample data) |
 | 9 | **Root Cause diagnosis** `/app/map/[id]/rootcause` | Adaptive multiple-choice diagnosis with a "how sure are you?" tap; digs down only where needed; reports a **confirmed root cause**, a **likely weak spot**, or **uncertainty**, honestly. Shows what fixing it unlocks, a time estimate, the path back, and a review of every answer at the end. Details in [section 9](#9-how-the-diagnosis-works-exactly). | ✅ (sample questions) · 🔌 live AI questions |
 | 10 | **Unlock view and recovery path** | "Fixing **Fractions** unlocks **6** concepts"; the ordered path from the root back up to the starting concept; about 12 min per gap/untested concept and 6 min per shaky one ("rough estimate"); each step links to a lesson; "Add to my planner". | ✅ |
 | 11 | **Lesson** `/app/map/[id]/lesson` | Key idea, explanation in plain words, worked example, **page citations only for pages actually given to the AI**, then 3 quick checks with confidence. Moves a gap up to "shaky" at most (never straight to green). | ✅ (sample) · 🔌 live |
@@ -327,10 +327,12 @@ Every answer gets **Sure / Not sure / Guessing**.
 
 | What happened on a concept | Result | What happens next |
 |---|---|---|
-| Right, and Sure or Not sure | **understood** | Don't go below it |
+| Right and Sure | **understood** | Don't go below it |
+| Right but Not sure | **shaky**, recorded as **uncertainty** (since the second review) | Nothing below to chase; never reported as a confident pass |
 | Right, but Guessing | treated as partly right | Ask the follow-up |
-| Guessed right, then right again | **shaky**, recorded as **uncertainty** | Nothing below to chase |
+| Guessed right, then right again (**even if guessed again**) | **shaky**, recorded as **uncertainty** | Nothing below to chase |
 | Wrong, then right on the follow-up | **shaky**, recorded as a **slip** | **Still check what's underneath** (a slip can come from a weaker foundation) |
+| Wrong, then only a lucky guess right | **gap** | Go down into its prerequisites |
 | Wrong, then wrong again | **gap** | Go down into its prerequisites |
 | Wrong, and the same misconception is already in memory twice | **gap** straight away | Go down |
 | Wrong and **Sure** | flagged as a **confident misconception** | Shown prominently: "You were sure, but wrong, about…" |
@@ -344,8 +346,10 @@ Every answer gets **Sure / Not sure / Guessing**.
 
 1. **Confirmed root cause** ("Your root cause is Fractions"): the most foundational **gap** whose own prerequisites were all understood. If the 8-concept cap was hit first, the most foundational gap found.
 2. **Likely weak spot, not confirmed**: no gap, but a **slip** (wrong then right) with nothing wrong underneath. Next step: a short lesson.
-3. **No gap found, but you weren't sure**: every answer right, but some were guesses. Next step: explain it (Teach-Back).
-4. **No gap found**: right and confident. Next step: Teach-Back.
+3. **No gap found, but you weren't sure**: every answer right, but some were guesses or "Not sure". Next step: explain it (Teach-Back).
+4. **No gap found**: every answer right and "Sure". Only then does the screen say "correctly and confidently". Next step: Teach-Back.
+
+Lesson checks say "N of M right" and, separately, how many of those were right without being sure (`summarizeChecks` in `lib/checks.ts`). Passing a lesson still needs two right answers that weren't guesses.
 
 **Before the fix**, cases 2 and 3 were both shown as "Your root cause is…". The outside reviewer found that every one of the 16 sample topics produced a confident root cause from two correct answers. See [section 16](#16-the-outside-review-and-what-we-fixed).
 
@@ -589,7 +593,10 @@ Kept on purpose: the 800-weight extruded headline (it is the brand mark), and th
 
 ## 14. Testing and verification
 
-### 14.1 Unit tests: 197 passing in 23 files
+### 14.1 Unit tests: 278 passing in 27 files
+
+Added after the second review: `lib/demo/try.test.ts` (6: no answer letter is right more than half the time in lesson checks, diagnosis or retest questions; shuffling keeps each right answer; the retest never repeats a diagnosis or lesson question and uses new numbers), `lib/checks.test.ts` (4: a "Not sure" right answer is right but not sure; no pass on a lucky guess), 4 more engine tests (two lucky guesses → uncertainty for every concept; wrong then a lucky guess → still a gap; right but "Not sure" → uncertainty; "no gap" only when all answers were sure), 4 `shuffleQuiz` tests in `lib/pilot.test.ts`, and the retest bank in `lib/demo/questions.test.ts` (33 more), and `components/map/labels.test.ts` (3: a concept's label HTML goes when the map drops the concept; the vitest config now also runs `components/**/*.test.ts`). The table below is from before those additions.
+
 
 | File | Tests | Covers |
 |---|---|---|
@@ -719,6 +726,40 @@ Their path to 95+: P0 fix diagnostic accuracy, no-WebGL, mobile from 320 px. P1 
 
 We have **not** re-scored ourselves. A fresh review after the live check would be the honest way to know the new number.
 
+### 16.3 The second review (84 / 100) and what we fixed
+
+The same reviewer re-scored after `7ebe4c7`: Innovation 18/20, Impact 20/25, Technical 21/25, Design 13/15, Presentation 12/15 (provisional: no video, live paths unverified). Screen ratings went up across the board (diagnosis 8.5, subjects 8.5, planner 8.5, mobile 8.5); the 3D map (7) was still the weakest visual. Their path: diagnosis and demo fixes 88–90; verified live functionality 90–93; a genuine pilot and an exceptional presentation 94–97.
+
+| Their finding | Status | What changed |
+|---|---|---|
+| 🔴 Every sample lesson answer is A (32/32 by always picking A) | **Fixed** | `/try` lessons shuffle their check options (`sampleLesson`); a test checks that no letter is right more than half the time in lessons, diagnosis or retest. Pilot quizzes drafted by the AI are now spread evenly over A–D too (`shuffleQuiz`), so participants can't spot a pattern. The live diagnosis, lesson and review routes already shuffled. |
+| 🔴 The public retest repeats questions | **Fixed** | A separate hand-written retest bank (`lib/demo/retest.ts`): two new questions per concept, new numbers and wording, tested never to repeat a diagnosis or lesson question. |
+| 🟠 Two correct guesses still give a confirmed root cause | **Fixed** | Guessed right twice is uncertainty, never a gap. Wrong then a lucky guess is still a gap. |
+| 🟠 Right with "Not sure" is called confident | **Fixed** | Right but "Not sure" is shaky (uncertainty); "correctly and confidently" only when every answer was "Sure"; the end review marks "(not sure)"; lesson checks say "N of M right" plus how many weren't sure. |
+| 🟠 Mobile diagnosis needs too much scrolling | **Fixed** | The `/try` welcome collapses to a slim header once a topic is picked; the whole question, the confidence tap and the button fit on a 375 × 812 screen. |
+| 3D map labels too small | **Fixed** | HTML labels at a fixed readable size, clear of the glow; concepts pinned near one plane so the map fills its frame; overlapping labels give way to more important ones; the map re-frames itself while it settles. The landing hero had stopped turning (its effect ran before the map existed): fixed, and it now sways instead of spinning, framed above its taped card. Found while checking: the map rebuilt every concept on every hover or answer (a new callback each render), which wiped the dimming, so **highlighted paths never showed**; concepts are now built once and repainted in place, so the hero, the Now/After view and the end of a diagnosis show their lit path with the rest dimmed. Fly-to now comes in head-on (from the side, a flat map collapsed into a line), stands back further in narrow frames, never dims the picked concept, and the diagnosis steps back to the whole lit path when it ends. |
+| 🟠 Educational impact unproven | **Open**: needs the real pilot | |
+
+Checked: 252 tests, type-check, lint and production build pass; contrast and overflow audit 0 failures on 7 pages at 320/390/1280; no-WebGL `/try` shows the list; the full `/try` cycle replayed in the browser (right + "Not sure" → "No gap found, but you weren't sure"; lesson options shuffled; retest asks a new question).
+
+### 16.4 The third and fourth reviews: claims the answers must support
+
+Both later reviews tried to make the demo claim more than the student had shown. Every finding below was reproduced, given a failing test first, then fixed.
+
+| Their finding | Status | What changed |
+|---|---|---|
+| 🔴 0/2 lesson checks, then one right retest answer gave "No gap found" | **Fixed** | When the checks fail, the retest asks a new question on that concept before the target (`checkFirst` in the engine). The end screen is now a **journey card** (`lib/journey.ts`, `components/try/JourneyCard.tsx`): Before, Practised, After, each line built only from that student's answers, and the latest evidence on a concept wins. |
+| 🔴 Same, when the lesson covered the target itself ("You found the gap and fixed it" after 0/2) | **Fixed** | After failed checks on the target itself, the retest needs **two** right, sure answers on it (`confirm` in the engine). The journey card refuses "fixed" on one right answer whatever the flow. |
+| 🔴 The retest found a deeper gap (fractions under slope) but the card said "learn slope again" | **Fixed** | A gap the retest finds further down now comes first: "This time the questions found another gap, under slope: fractions", with "Now learn Fractions". |
+| 🟠 Demo had no way to show improvement | **Fixed** | The journey card ("You found and fixed a hidden gap" only when supported). A second round on the demo's reused questions is never called a confirmed fix. |
+| 🟠 After view showed a gap as "Not tested" while its panel said "Gap" | **Fixed** | The After preview only turns the root green (`afterFixing`); the panel shows the same view and says when it's the preview. |
+| 🟠 Dimmed concept buttons and map labels at about 2.2:1 contrast | **Fixed** | Muted colours instead of fading (list 6.6:1, map labels 5.7:1); labels hidden to avoid overlap are hidden from screen readers too. Same fix in X-ray, pilot and upload steps. Our own audit had skipped faded text; it now counts opacity and caught the old style (2.41:1). |
+| 🟠 The slope example was hard to try | **Fixed** | "Try this exact problem" under the two students opens `/try?topic=slope` straight on that question. |
+| 🟠 "Fractions is nearly there" | **Fixed** | Plain second person ("You're nearly there with fractions"); no sentence hangs a verb on a concept name, so plural names read right. |
+| 🔴 Live AI path, deployment, pilot, video, Devpost, remote | **Open**: needs the user's keys and accounts | See P0. |
+
+Checked: 278 tests (mutation-checked: each new rule's test fails when the rule is removed), type-check, lint and production build pass; contrast and overflow audit 0 failures on 11 pages at 320 and 1280, including the dimmed map labels and the list view; both reviewer scenarios replayed in the browser from the landing page's new button.
+
 ---
 
 ## 17. Rubric self-assessment
@@ -780,7 +821,7 @@ Ordered by what moves the score most. **Owner:** "You" = the user (needs account
 | 13 | Paste the **real** pilot summary into the Devpost draft, including runs that didn't improve, with the stated limits | You | **Never invent or edit numbers** |
 | 14 | Fill the remaining `TODO`s in `docs/DEVPOST.md` (Accomplishments, What we learned) | You + Agent | Update the test count to 197 and the description of the diagnosis outcomes |
 | 15 | Finish the **Hindi** translation of the interface | Agent | 73 `t(en, hi)` calls exist; many screens are English-only |
-| 16 | Tighten the **diagnosis screen** (less vertical space) | Agent | Reviewer's note |
+| 16 | ~~Tighten the **diagnosis screen**~~ | Agent | Done for `/try` on phones (section 16.3) |
 | 17 | **Planner on mobile**: a week view or a list on small screens | Agent | |
 | 18 | Check on a **real phone** (Android Chrome) and with a screen reader | You + Agent | |
 | 19 | A **fresh outside review** after the live check | You | |
@@ -913,7 +954,7 @@ Each line: what was decided, why, and what it costs if wrong. Source: `.superpow
 - **Retest rounds** live in the browser.
 - **Find the Flaw** doesn't ask students to explain why a line is wrong.
 - **Pilot design:** small sample, no control group, post-quiz immediately after the session. Always stated.
-- **The `/try` retest** reuses the sample question bank (leads with the other question), and says so. The full app gets fresh questions.
+- **The `/try` retest** has its own bank of 32 questions, so one retest per topic is all new. A second "Try again" on the same topic would see them again (the full app writes fresh questions every round).
 - The `plum` token name is historical; it now means near-black ink.
 
 ---
@@ -953,9 +994,9 @@ Read, in this order:
 
 | Thing | State |
 |---|---|
-| Branch / last commit | `build/rootmap` / `7ebe4c7` |
+| Branch / last commit | `build/rootmap` / `c2f835d` (second-review fixes uncommitted) |
 | Remote | **None yet** |
-| Tests | 197 / 197 passing |
+| Tests | 278 / 278 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
 | Database | Migrations written, **not applied** |
@@ -1116,3 +1157,25 @@ Then in the browser (dev server running):
 | Pushing, deploying, merging to `main`, publishing | The user says yes first |
 | Creating accounts, entering keys | The user does it themselves |
 | Code structure, tests, fixes within scope | The agent, with a ledger ruling for anything non-obvious |
+
+## H11. Skills used, and where they live
+
+The project was built on another Claude account; every skill it used is now installed on this machine, so any account here has them. Downloaded on 15 Dec 2026 from the original sources and read before installing (no scripts run).
+
+| Skill | Source | Installed in | Used for |
+|---|---|---|---|
+| **superpowers** (v7.1.0): `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development`, `test-driven-development`, `verification-before-completion`, `systematic-debugging` and 8 more | github.com/obra/superpowers | `~/.claude/skills/<name>` | The design spec, the build plan, the `.superpowers/sdd` ledger, test-first fixes |
+| `vedh-custom-ui` | the user's own | `~/.claude/skills/` | House style (contours, taped cards, extruded headline) |
+| `design-taste-frontend` (taste-skill) | `~/.claude/skill-sources/taste-skill` | `~/.claude/skills/` (link) | Anti-generic checks, copy linter |
+| `frontend-design` | github.com/anthropics/skills | repo `.claude/skills/` | Craft checks |
+| `webapp-testing` | github.com/anthropics/skills | `~/.claude/skills/` | Browser checks (read only) |
+| `threejs-*` (13: animation, asset-pipeline, fundamentals, geometry, interaction, lighting, loaders, materials, performance, postprocessing, react-three-fiber, shaders, textures) | github.com/cloudai-x/threejs-skills | repo `.claude/skills/` | 3D map, bloom, picking |
+| `impeccable` | github.com/pbakaus/impeccable | `~/.claude/skills/` | "Less AI" pass (craft floor) |
+| `unslop` | github.com/heydamir/unslop | `~/.claude/skills/` | "Less AI" pass |
+| `emil-design-eng`, `apple-design` | github.com/emilkowalski/skills | `~/.claude/skills/` | Motion and press details |
+| `3d-feature-objects` | github.com/MengTo/Skills | `~/.claude/skills/` | "How it works" turntable objects |
+| `3d-ui` | github.com/sickn33/agentic-awesome-skills | `~/.claude/skills/` | Read; its card tilt was skipped |
+| `web3d-integration-patterns` | github.com/freshtechbro/claudedesignskills | `~/.claude/skills/` | 3D architecture reference |
+| `claude-api`, `dataviz` | built in | n/a | API reference; progress bars |
+
+On this machine the superpowers skills are plain skills (`test-driven-development`), not namespaced (`superpowers:test-driven-development`) as on the old account. The plan's "REQUIRED SUB-SKILL" lines mean the same skills.

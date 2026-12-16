@@ -18,6 +18,40 @@ export function scoreTest(test: PilotMCQ[], picks: Record<string, number>): Scor
   return { correct, total: test.length, pct: test.length ? Math.round((correct / test.length) * 100) : 0 };
 }
 
+/** A small seeded random generator (mulberry32), so the same pilot always gets the same order. */
+function seeded(seed: string): () => number {
+  let a = 2166136261;
+  for (let i = 0; i < seed.length; i++) a = Math.imul(a ^ seed.charCodeAt(i), 16777619);
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Moves each question's options around so the right answers are spread evenly over A–D (an AI draft often
+ * puts the right answer first, which participants could spot). The answer key moves with the right option.
+ */
+export function shuffleQuiz(test: PilotMCQ[], seed: string): PilotMCQ[] {
+  const rand = seeded(seed);
+  const shuffle = <T,>(xs: T[]): T[] => {
+    for (let i = xs.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [xs[i], xs[j]] = [xs[j], xs[i]];
+    }
+    return xs;
+  };
+  // Deal the places for the right answers out evenly (A, B, C, D, A, B…), in a random order.
+  const places = shuffle(test.map((_, i) => i % 4));
+  return test.map((q, i) => {
+    const wrong = shuffle(q.options.filter((_, j) => j !== q.answer));
+    const at = places[i] % q.options.length;
+    return { ...q, options: [...wrong.slice(0, at), q.options[q.answer], ...wrong.slice(at)], answer: at };
+  });
+}
+
 export function nextLabel(existing: string[]): string {
   const max = existing.reduce((m, l) => Math.max(m, Number(/^P(\d+)$/.exec(l)?.[1] ?? 0)), 0);
   return `P${max + 1}`;

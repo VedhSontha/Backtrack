@@ -17,7 +17,11 @@ export interface RCState {
   slips: string[];
   /** Concepts whose first answer was wrong (internal: tells a slip from a guess on the follow-up). */
   firstWasWrong?: string[];
-  /** Concepts answered right but with a guess somewhere: uncertainty, not a confirmed weakness. */
+  /** Concepts that need two right, sure answers to count as understood (say, after a lesson whose checks failed). */
+  confirm?: string[];
+  /** Concepts to confirm whose first answer was right and sure (internal). */
+  firstWasRight?: string[];
+  /** Concepts answered right but never with certainty ("Not sure", or a guess): uncertainty, not a confirmed weakness. */
   unsure: string[];
   /** Concepts asked about, in order. */
   order: string[];
@@ -29,18 +33,26 @@ export interface RCState {
   root: string | null;
 }
 
-export function startRun(graph: Graph, targetId: string, opts: { knownGreen?: Set<string>; maxNodes?: number } = {}): RCState {
+/**
+ * `checkFirst`: concepts to check before the target, never skipped. A retest uses it for the concept a lesson
+ * just covered when its checks went badly, so a right answer on the target can't hide that it's still missing.
+ * `confirm`: concepts where one right answer isn't enough: they need a second, and both right and sure.
+ */
+export function startRun(graph: Graph, targetId: string, opts: { knownGreen?: Set<string>; maxNodes?: number; checkFirst?: string[]; confirm?: string[] } = {}): RCState {
+  const first = (opts.checkFirst ?? []).filter((id) => id !== targetId);
   const s: RCState = {
     target: targetId,
-    stack: [targetId],
+    // The stack is asked from the end: the concepts to check first, in the order given, then the target.
+    stack: [targetId, ...[...first].reverse()],
     results: {},
     pendingFollowUp: null,
     confidentMisconceptions: [],
     slips: [],
     unsure: [],
     order: [],
-    skip: [...(opts.knownGreen ?? [])].filter((id) => id !== targetId),
+    skip: [...(opts.knownGreen ?? [])].filter((id) => id !== targetId && !first.includes(id)),
     maxNodes: opts.maxNodes ?? 8,
+    ...(opts.confirm?.length ? { confirm: [...opts.confirm] } : {}),
     tested: 0,
     questions: 0,
     done: false,
@@ -92,20 +104,43 @@ export function recordAnswer(prev: RCState, graph: Graph, nodeId: string, a: Ans
   };
 
   if (isFollowUp) {
-    if (grade === "correct") {
-      s.results[nodeId] = "shaky";
-      // Wrong first, right on the follow-up: a slip that may come from underneath, so keep digging.
-      // Right first (a guess), right again: plain uncertainty about this concept, nothing below to chase.
-      if (prev.firstWasWrong?.includes(nodeId)) {
+    const firstWasWrong = prev.firstWasWrong?.includes(nodeId) ?? false;
+    if (prev.firstWasRight?.includes(nodeId)) {
+      // Confirming a right, sure first answer. Right and sure again: understood. Right but unsure (or a guess):
+      // uncertainty. Wrong this time: a likely weak spot, so check what's underneath.
+      if (grade === "correct" && a.confidence === "sure") s.results[nodeId] = "understood";
+      else if (a.grade === "correct") {
+        s.results[nodeId] = "shaky";
+        s.unsure.push(nodeId);
+      } else {
+        s.results[nodeId] = "shaky";
         s.slips.push(nodeId);
         descend();
-      } else s.unsure.push(nodeId);
+      }
+    } else if (a.grade === "correct" && !firstWasWrong) {
+      // Right first (a guess), right again, even if guessed again: uncertainty about this concept, nothing below to chase.
+      s.results[nodeId] = "shaky";
+      s.unsure.push(nodeId);
+    } else if (grade === "correct") {
+      // Wrong first, right on the follow-up: a slip that may come from underneath, so keep digging.
+      s.results[nodeId] = "shaky";
+      s.slips.push(nodeId);
+      descend();
     } else {
+      // Wrong again, or wrong and then only a lucky guess: a gap.
       s.results[nodeId] = "gap";
       descend();
     }
   } else if (grade === "correct") {
-    s.results[nodeId] = "understood";
+    // Right and sure: understood (unless it needs confirming). Right but "Not sure": shaky, never a confident pass.
+    if (a.confidence === "sure" && prev.confirm?.includes(nodeId)) {
+      s.pendingFollowUp = nodeId;
+      s.firstWasRight = [...(prev.firstWasRight ?? []), nodeId];
+    } else if (a.confidence === "sure") s.results[nodeId] = "understood";
+    else {
+      s.results[nodeId] = "shaky";
+      s.unsure.push(nodeId);
+    }
   } else if (grade === "wrong" && a.repeatMisconception) {
     s.results[nodeId] = "gap";
     descend();

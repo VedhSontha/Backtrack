@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import ForceGraph3D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-3d";
 import * as THREE from "three";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { CSS2DRenderer, type CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { attachLabel, makeLabel } from "./labels";
 import type { Mastery, MapLink, MapNode } from "@/lib/graph/types";
 import { MASTERY_COLOR } from "@/lib/mastery";
 import { chainOf } from "@/lib/graph/chain";
@@ -23,11 +25,33 @@ export type Map3DProps = {
   height?: number;
   /** Slowly turn the map until someone touches it (hero and dashboard). */
   autoRotate?: boolean;
+  /** Pixels at the bottom of the frame covered by something else (a card): the map frames itself above them. */
+  insetBottom?: number;
 };
 
 type GNode = MapNode & NodeObject;
 type GLink = { source: string | GNode; target: string | GNode; strength: number };
-type Visual = { group: THREE.Group; sphere: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>; label: THREE.Sprite; ring: THREE.Sprite };
+type Visual = { group: THREE.Group; sphere: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>; label: CSS2DObject; ring: THREE.Sprite };
+/** What decides how each concept looks right now. */
+type Look = { mastery: Record<string, Mastery>; selectedId: string | null; hi: Set<string> | null; hovered: string | null };
+
+/** Colours, dims and sizes one concept for the current mastery, selection, path and hover. */
+function paint(id: string, v: Visual, { mastery, selectedId, hi, hovered }: Look) {
+  const color = new THREE.Color(MASTERY_COLOR[mastery[id] ?? "untested"]);
+  // The concept someone picked always stands out, even off the highlighted path.
+  const dim = hi !== null && !hi.has(id) && id !== selectedId;
+  v.sphere.material.color.copy(color).multiplyScalar(0.35);
+  v.sphere.material.emissive.copy(color);
+  v.sphere.material.emissiveIntensity = dim ? 0.12 : id === selectedId ? 1.6 : 0.75;
+  v.sphere.material.opacity = dim ? 0.35 : 1;
+  v.label.element.dataset.state = dim ? "dim" : id === selectedId || id === hovered ? "active" : "";
+  v.group.scale.setScalar(id === selectedId ? 1.35 : id === hovered ? 1.22 : 1);
+  // Gaps carry a quiet ring so they read even when colours are hard to tell apart.
+  const ringMat = v.ring.material as THREE.SpriteMaterial;
+  ringMat.color.set(MASTERY_COLOR.gap);
+  ringMat.opacity = mastery[id] === "gap" ? (dim ? 0.15 : 0.55) : 0;
+  v.ring.scale.setScalar(17);
+}
 
 let ringTexture: THREE.CanvasTexture | null = null;
 /** A soft ring drawn once and shared: marks gaps, and ripples out when a concept turns green. */
@@ -52,28 +76,15 @@ function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
 }
 
-function makeLabel(text: string): THREE.Sprite {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d")!;
-  const font = "700 44px 'Manrope Variable', 'Noto Sans Devanagari Variable', sans-serif";
-  ctx.font = font;
-  const w = Math.min(1024, Math.ceil(ctx.measureText(text).width) + 40);
-  canvas.width = w;
-  canvas.height = 72;
-  ctx.font = font;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = "rgba(23,11,30,0.9)";
-  ctx.strokeText(text, w / 2, 36);
-  ctx.fillStyle = "#efe5d3";
-  ctx.fillText(text, w / 2, 36);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
-  sprite.scale.set(w / 6, 12, 1);
-  sprite.position.set(0, -11, 0);
-  return sprite;
+/**
+ * Each concept's fixed depth: a small, steady offset from one plane facing the camera. Pinned from the very
+ * first layout step, the concepts then spread across the frame instead of hiding behind each other, so near
+ * and far ones look the same size, and there's still depth when the map is turned.
+ */
+function depthOf(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return (Math.abs(h) % 29) - 14;
 }
 
 /** Camera moves are decoration: never let one break the page. */
@@ -85,22 +96,28 @@ function safely(fn: () => void) {
   }
 }
 
-export default function Map3DInner({ nodes, links, mastery, selectedId, highlight, onSelect, handleRef, height = 560, autoRotate = false }: Map3DProps) {
+export default function Map3DInner({ nodes, links, mastery, selectedId, highlight, onSelect, handleRef, height = 560, autoRotate = false, insetBottom = 0 }: Map3DProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const prevMastery = useRef<Record<string, Mastery>>(mastery);
   const fg = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
   const wrap = useRef<HTMLDivElement>(null);
   const visuals = useRef(new Map<string, Visual>());
+  const look = useRef<Look>({ mastery, selectedId: selectedId ?? null, hi: null, hovered: null });
+  // Labels are drawn by their own HTML layer over the canvas.
+  const [labelLayer] = useState(() => new CSS2DRenderer());
+  const extraRenderers = useMemo(() => [labelLayer], [labelLayer]);
   // Measured before the graph is drawn: a guessed width would lay it out twice and fit the camera mid-change.
   const [width, setWidth] = useState<number | null>(null);
   const ready = width !== null;
   // Lay the levels along the frame's long side, so the map fills it instead of standing as a thin column.
   const across = (width ?? 0) > height * 1.15;
 
-  // Stable graph data: rebuilt only when the map itself changes, so colours update in place.
+  // Stable graph data: rebuilt only when the map itself (or its orientation) changes, so colours update in place.
+  // Fresh nodes on a change of orientation, so no position pinned for the old one is left behind.
   const data = useMemo(
-    () => ({ nodes: nodes.map((n) => ({ ...n })) as GNode[], links: links.map((l) => ({ ...l })) as GLink[] }),
-    [nodes, links],
+    () => ({ nodes: nodes.map((n) => ({ ...n, fz: depthOf(n.id) })) as GNode[], links: links.map((l) => ({ ...l })) as GLink[] }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nodes, links, across],
   );
 
   // Size to the container.
@@ -129,36 +146,77 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  // Frame the map once it is laid out (most of the layout runs before the first frame), then again once it
-  // settles. The library's own "layout finished" event does not fire reliably, so this does not rely on it.
-  useEffect(() => {
-    if (!ready) return;
-    const timers = [400, 1900].map((ms, i) => setTimeout(() => !touched.current && fitView(i ? 600 : 0), ms));
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, across, data]);
-
   // Hovering a concept lights up its whole chain: what it builds on and what builds on it.
   const shown = useMemo(() => (hovered ? chainOf({ nodes, links }, hovered) : highlight?.length ? highlight : null), [hovered, highlight, nodes, links]);
 
+  // Labels that would overlap give way to more important ones, so every label on screen can be read.
+  // Order: the selected or hovered concept, the highlighted path, gaps, shaky concepts, then the best connected.
+  const labelPriority = useRef<(id: string) => number>(() => 0);
+  useEffect(() => {
+    const degree = new Map<string, number>();
+    for (const l of links) for (const id of [l.source, l.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
+    const onPath = new Set(shown ?? []);
+    labelPriority.current = (id) =>
+      id === selectedId || id === hovered ? -1000 : (onPath.has(id) ? 0 : mastery[id] === "gap" ? 100 : mastery[id] === "amber" ? 200 : 300) - (degree.get(id) ?? 0);
+  }, [links, shown, mastery, selectedId, hovered]);
+  useEffect(() => {
+    const g = fg.current;
+    if (!g || !ready || !width) return;
+    const v = new THREE.Vector3();
+    const sizes = new Map<string, { w: number; h: number }>();
+    // Frame the map as soon as it is laid out, and again whenever its outline changes while it settles, until
+    // someone moves it. (The library's "layout finished" event doesn't fire reliably, and timers miss slow devices.)
+    let framed: string | null = null;
+    const frame = () => {
+      if (touched.current) return;
+      const ns = data.nodes.filter((n) => n.x !== undefined);
+      if (!ns.length) return;
+      const xs = ns.map((n) => n.x ?? 0), ys = ns.map((n) => n.y ?? 0);
+      const edges = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const step = Math.max(edges[1] - edges[0], edges[3] - edges[2], 1) * 0.06;
+      const key = edges.map((e) => Math.round(e / step)).join(",");
+      if (key === framed) return;
+      fitView(framed === null ? 0 : 500);
+      framed = key;
+    };
+    const declutter = () => {
+      const cam = g.camera();
+      const rank = labelPriority.current;
+      const placed: number[][] = [];
+      const items = [...visuals.current].sort((a, b) => rank(a[0]) - rank(b[0]));
+      for (const [id, vis] of items) {
+        const el = vis.label.element;
+        const active = rank(id) < -100;
+        v.setFromMatrixPosition(vis.label.matrixWorld).project(cam);
+        if (v.z < -1 || v.z > 1) continue;
+        let s = sizes.get(id);
+        if (!s || active) {
+          s = { w: el.offsetWidth, h: el.offsetHeight };
+          if (s.w) sizes.set(id, s);
+        }
+        const x = ((v.x + 1) / 2) * width, y = ((1 - v.y) / 2) * height;
+        const box = [x - s.w / 2, y, x + s.w / 2, y + s.h];
+        // A little give, so labels don't flicker while the map settles: a hidden label needs clear room to come
+        // back, and a shown one stays until it is clearly overlapped.
+        const pad = el.dataset.clash === "1" ? 4 : -2;
+        const test = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
+        const clash = !active && placed.some((p) => test[0] < p[2] && test[2] > p[0] && test[1] < p[3] && test[3] > p[1]);
+        if (!clash) placed.push(box);
+        if ((el.dataset.clash === "1") !== clash) el.dataset.clash = clash ? "1" : "";
+      }
+    };
+    const timer = setInterval(() => {
+      frame();
+      declutter();
+    }, 200);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, width, height, data]);
+
   // Recolour / dim in place when mastery, selection, highlight or hover change.
   useEffect(() => {
-    const hi = shown?.length ? new Set(shown) : null;
-    for (const [id, v] of visuals.current) {
-      const color = new THREE.Color(MASTERY_COLOR[mastery[id] ?? "untested"]);
-      const dim = hi && !hi.has(id);
-      v.sphere.material.color.copy(color).multiplyScalar(0.35);
-      v.sphere.material.emissive.copy(color);
-      v.sphere.material.emissiveIntensity = dim ? 0.12 : id === selectedId ? 1.6 : 0.75;
-      v.sphere.material.opacity = dim ? 0.35 : 1;
-      (v.label.material as THREE.SpriteMaterial).opacity = dim ? 0.25 : 1;
-      v.group.scale.setScalar(id === selectedId ? 1.35 : id === hovered ? 1.22 : 1);
-      // Gaps carry a quiet ring so they read even when colours are hard to tell apart.
-      const ringMat = v.ring.material as THREE.SpriteMaterial;
-      ringMat.color.set(MASTERY_COLOR.gap);
-      ringMat.opacity = mastery[id] === "gap" ? (dim ? 0.15 : 0.55) : 0;
-      v.ring.scale.setScalar(17);
-    }
+    look.current = { mastery, selectedId: selectedId ?? null, hi: shown?.length ? new Set(shown) : null, hovered };
+    for (const [id, v] of visuals.current) paint(id, v, look.current);
     // A concept that has just turned green ripples once.
     if (!reducedMotion()) {
       for (const [id, v] of visuals.current) {
@@ -174,12 +232,23 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   const touched = useRef(false);
   useEffect(() => {
     const g = fg.current;
-    if (!g || !autoRotate || reducedMotion()) return;
-    const controls = g.controls() as unknown as { autoRotate: boolean; autoRotateSpeed: number };
+    // Runs once the graph exists: it is only drawn after the frame has been measured.
+    if (!g || !ready || !autoRotate || reducedMotion()) return;
+    const controls = g.controls() as unknown as { autoRotate: boolean; autoRotateSpeed: number; getAzimuthalAngle(): number };
+    const speed = 0.7;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.7;
+    controls.autoRotateSpeed = speed;
     spin.current = controls;
-  }, [autoRotate]);
+    // Sway to and fro instead of turning all the way round: the map faces the camera, and seen edge-on its
+    // labels would pile up on each other.
+    let raf = requestAnimationFrame(function sway() {
+      const az = controls.getAzimuthalAngle();
+      if (az > 0.45) controls.autoRotateSpeed = -speed;
+      else if (az < -0.45) controls.autoRotateSpeed = speed;
+      raf = requestAnimationFrame(sway);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [autoRotate, ready]);
   const pauseSpin = () => spin.current && (spin.current.autoRotate = false);
   const resumeSpin = () => spin.current && !touched.current && (spin.current.autoRotate = true);
 
@@ -215,20 +284,30 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       const halfH = (Math.max(...ys) - Math.min(...ys)) / 2 + 16;
       const spread = autoRotate ? Math.max(...ns.map((n) => Math.hypot((n.x ?? 0) - c.x, (n.z ?? 0) - c.z))) : (Math.max(...xs) - Math.min(...xs)) / 2;
       const halfW = spread + 30;
-      const depth = autoRotate ? spread : (Math.max(...zs) - Math.min(...zs)) / 2;
+      // A swaying map (about ±26°) brings its ends at most half its spread closer to the camera.
+      const depth = autoRotate ? spread * 0.5 : (Math.max(...zs) - Math.min(...zs)) / 2;
       const cam = g.camera() as THREE.PerspectiveCamera;
       const t = Math.tan((cam.fov * Math.PI) / 360);
-      const dist = Math.max(halfH / t, halfW / (t * ((width ?? 800) / height))) * 1.04 + depth;
-      g.cameraPosition({ x: c.x, y: c.y, z: c.z + dist }, c, reducedMotion() ? 0 : ms);
+      // Fit into the part of the frame that isn't covered, then lower the view so the map sits in that part.
+      const inset = Math.min(insetBottom, height * 0.4);
+      const dist = Math.max(halfH / (t * (1 - inset / height)), halfW / (t * ((width ?? 800) / height))) * 1.04 + depth;
+      const shift = (inset * dist * t) / height;
+      const aim = { x: c.x, y: c.y - shift, z: c.z };
+      g.cameraPosition({ x: aim.x, y: aim.y, z: aim.z + dist }, aim, reducedMotion() ? 0 : ms);
     });
   }
 
   function flyTo(id: string) {
     const n = data.nodes.find((x) => x.id === id);
     if (!n || n.x === undefined || !fg.current) return;
-    const dist = 140;
-    const r = 1 + dist / Math.max(1, Math.hypot(n.x ?? 0, n.y ?? 0, n.z ?? 0));
-    safely(() => fg.current?.cameraPosition({ x: (n.x ?? 0) * r, y: (n.y ?? 0) * r + 20, z: (n.z ?? 0) * r }, { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 }, reducedMotion() ? 0 : 1000));
+    touched.current = true; // a deliberate move: stop re-framing the whole map over it
+    const at = { x: n.x ?? 0, y: n.y ?? 0, z: n.z ?? 0 };
+    // Close enough to read, with room for the concepts on either side (a narrow frame needs to stand further back).
+    const t = Math.tan(((fg.current.camera() as THREE.PerspectiveCamera).fov * Math.PI) / 360);
+    const dist = Math.max(150, 62 / (t * ((width ?? 800) / height)));
+    // Head-on and a little above, like the whole-map view: the map lies across the screen, so from the side
+    // it would collapse into a line.
+    safely(() => fg.current?.cameraPosition({ x: at.x, y: at.y + 24, z: at.z + dist }, at, reducedMotion() ? 0 : 1000));
   }
 
   useImperativeHandle(handleRef, () => ({
@@ -250,6 +329,23 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     },
   }));
 
+  // Each concept is built once and then repainted in place. (A new function here on every render would make
+  // the library rebuild every concept on every hover.)
+  const nodeObject = useCallback((n: GNode) => {
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.4, transparent: true, wireframe: !n.fromNotes });
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(n.fromNotes ? 5 : 4.2, 24, 16), mat);
+    const ring = ringSprite();
+    // A larger invisible sphere makes small concepts easy to hover and tap.
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(10, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    const group = new THREE.Group();
+    group.add(hit, ring, sphere);
+    const v: Visual = { group, sphere, label: makeLabel(n.name), ring };
+    attachLabel(group, v.label, () => visuals.current.get(n.id) === v && visuals.current.delete(n.id));
+    visuals.current.set(n.id, v);
+    paint(n.id, v, look.current);
+    return group;
+  }, []);
+
   const hiSet = shown?.length ? new Set(shown) : null;
   const endId = (e: string | GNode) => (typeof e === "string" ? e : e.id);
   const onPath = (l: GLink) => Boolean(hiSet && hiSet.has(endId(l.source)) && hiSet.has(endId(l.target)));
@@ -257,7 +353,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   return (
     <div
       ref={wrap}
-      className="relative w-full overflow-hidden rounded-[var(--radius)] bg-night cursor-grab active:cursor-grabbing"
+      className="@container relative w-full overflow-hidden rounded-[var(--radius)] bg-night cursor-grab active:cursor-grabbing"
       style={{ height }}
       onPointerEnter={pauseSpin}
       onPointerLeave={resumeSpin}
@@ -274,33 +370,15 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         // The graph library skips colour management for the background, so pass the linear value of #1d1820.
         backgroundColor="#030204"
         showNavInfo={false}
+        extraRenderers={extraRenderers}
         dagMode={across ? "lr" : "bu"}
         dagLevelDistance={across ? 46 : 40}
         warmupTicks={60}
         cooldownTicks={90}
-        onEngineStop={() => fitView(500)}
+        onEngineStop={() => !touched.current && fitView(500)}
         enableNodeDrag={false}
         nodeLabel={(n) => `<b>${n.name}</b><br/><span style="opacity:.8">${n.summary.replace(/</g, "&lt;")}</span>`}
-        nodeThreeObject={(n: GNode) => {
-          const color = new THREE.Color(MASTERY_COLOR[mastery[n.id] ?? "untested"]);
-          const mat = new THREE.MeshStandardMaterial({
-            color: color.clone().multiplyScalar(0.35),
-            emissive: color,
-            emissiveIntensity: 0.75,
-            roughness: 0.4,
-            transparent: true,
-            wireframe: !n.fromNotes,
-          });
-          const sphere = new THREE.Mesh(new THREE.SphereGeometry(n.fromNotes ? 5 : 4.2, 24, 16), mat);
-          const label = makeLabel(n.name);
-          const ring = ringSprite();
-          // A larger invisible sphere makes small concepts easy to hover and tap.
-          const hit = new THREE.Mesh(new THREE.SphereGeometry(10, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
-          const group = new THREE.Group();
-          group.add(hit, ring, sphere, label);
-          visuals.current.set(n.id, { group, sphere, label, ring });
-          return group;
-        }}
+        nodeThreeObject={nodeObject}
         linkColor={(l) => (onPath(l) ? "#6fe3b4" : "rgba(217,204,189,0.35)")}
         linkWidth={(l) => (onPath(l) ? 1.6 : 0.4 + l.strength * 0.6)}
         linkOpacity={0.6}

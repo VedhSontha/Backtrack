@@ -143,7 +143,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
       {steps ? (
         <ol className="grid gap-2 rounded-2xl bg-plum text-paper p-4" aria-live="polite">
           {steps.map((s) => (
-            <li key={s.label} className={`flex items-center gap-2 ${s.state === "todo" ? "opacity-50" : ""}`}>
+            <li key={s.label} className={`flex items-center gap-2 ${s.state === "todo" ? "text-[#b9ab9e]" : ""}`}>
               {s.state === "doing" ? <Loader2 size={16} className="animate-spin text-mint" aria-hidden /> : <span className={`size-2.5 rounded-full ${s.state === "done" ? "bg-m-green" : "bg-white/30"}`} aria-hidden />}
               {s.label}
               {s.state === "done" && <span className="sr-only"> (done)</span>}

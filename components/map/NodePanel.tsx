@@ -8,7 +8,7 @@ import { prerequisitesOf } from "@/lib/graph/dag";
 import { dependentsOf } from "@/lib/graph/unlock";
 import { MASTERY_LABEL } from "@/lib/mastery";
 
-export function NodePanel({ mapId, graph, nodeId, mastery, onSelect, onClose }: { mapId: string; graph: Graph; nodeId: string; mastery: Record<string, Mastery>; onSelect: (id: string) => void; onClose: () => void }) {
+export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClose }: { mapId: string; graph: Graph; nodeId: string; mastery: Record<string, Mastery>; note?: string | null; onSelect: (id: string) => void; onClose: () => void }) {
   const node = graph.nodes.find((n) => n.id === nodeId);
   const headRef = useRef<HTMLHeadingElement>(null);
   const dragFrom = useRef<number | null>(null);
@@ -55,6 +55,7 @@ export function NodePanel({ mapId, graph, nodeId, mastery, onSelect, onClose }: 
         </div>
         <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" onClick={onClose} aria-label="Close concept"><X size={20} aria-hidden /></button>
       </div>
+      {note && <p className="rounded-xl bg-paper-2 p-3 text-sm font-semibold">{note}</p>}
       <p>{node.summary}</p>
       <p className="text-sm text-muted">
         {node.fromNotes && node.pages.length ? `From your notes · p. ${node.pages.join(", ")}` : "Not explained in your notes: your notes assume you already know this."}

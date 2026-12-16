@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dependentsOf, estimateMinutes, recoveryPath, unlocks } from "./unlock";
+import { afterFixing, dependentsOf, estimateMinutes, recoveryPath, unlocks } from "./unlock";
 import { calc } from "./fixtures";
 
 describe("dependentsOf", () => {
@@ -40,5 +40,21 @@ describe("estimateMinutes", () => {
   it("counts 12 min per gap or untested concept and 6 per shaky one", () => {
     expect(estimateMinutes(["slope", "derivative"], { slope: "gap", derivative: "amber" })).toBe(18);
     expect(estimateMinutes(["slope", "derivative", "chainRule"], { slope: "green" })).toBe(24);
+  });
+});
+
+describe("afterFixing", () => {
+  // Breaks if the preview invents a state: it showed an unlocked gap as "Not tested" while the concept's details
+  // panel (which shows the real state) said "Gap", on the same screen.
+  it("changes only the root: everything it unlocks keeps its own state", () => {
+    const now = { fractions: "gap", slope: "gap", derivative: "amber" } as const;
+    const after = afterFixing(now, "fractions");
+    expect(after).toEqual({ fractions: "green", slope: "gap", derivative: "amber" });
+  });
+
+  it("leaves the map it was given untouched", () => {
+    const now = { fractions: "gap" as const };
+    afterFixing(now, "fractions");
+    expect(now).toEqual({ fractions: "gap" });
   });
 });

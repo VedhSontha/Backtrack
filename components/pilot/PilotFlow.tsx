@@ -42,7 +42,7 @@ export function PilotFlow(props: {
     <div className="grid gap-6">
       <ol className="flex flex-wrap gap-2" aria-label="Study steps">
         {STEPS.map((s, i) => (
-          <li key={s.stage} className={`chip ${i === idx ? "bg-mint font-bold" : i < idx ? "opacity-60" : ""}`} aria-current={i === idx ? "step" : undefined}>
+          <li key={s.stage} className={`chip ${i === idx ? "bg-mint font-bold" : i < idx ? "text-muted" : ""}`} aria-current={i === idx ? "step" : undefined}>
             {i < idx ? "✓ " : `${i + 1}. `}{s.label}
           </li>
         ))}

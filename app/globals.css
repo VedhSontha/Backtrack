@@ -187,6 +187,24 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 /* Topographic contour background */
 .contours { color: #231c2414; }
 
+/* 3D map labels: HTML over the canvas, so they stay crisp and readable at any zoom and never blur in the glow.
+   The 3D renderer sets their position (transform) and display every frame; style the rest only. */
+.map-label {
+  font: 650 12px/1.2 var(--body); color: #efe5d3; white-space: nowrap;
+  max-width: 13em; overflow: hidden; text-overflow: ellipsis; padding: 1px 4px;
+  text-shadow: 0 1px 2px #170b1ef2, 0 0 8px #1d1820;
+  pointer-events: none; user-select: none; transition: opacity 200ms var(--swift), visibility 0s;
+}
+/* Off the highlighted path: quieter, still readable (about 5.7:1 on the map, where fading to 30% gave 2.3:1). */
+.map-label[data-state="dim"] { color: #9c9286; }
+/* Would overlap a more important label: hover or select the concept to see it. Once faded out it is hidden
+   outright, so screen readers and contrast checks skip it too. */
+.map-label[data-clash="1"] { opacity: 0; visibility: hidden; transition: opacity 200ms var(--swift), visibility 0s 200ms; }
+.map-label[data-state="active"] { color: #ffffff; font-weight: 800; max-width: none; }
+/* Sized to the map's own width (the map frame is the container), not the screen's. */
+@container (min-width: 640px) { .map-label { font-size: 13px; } }
+@container (min-width: 820px) { .map-label { font-size: 14px; } }
+
 /* Landing: extruded, tilted sticker headline (vedh-custom-ui) */
 .extruded {
   font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: .98;

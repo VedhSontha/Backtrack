@@ -24,14 +24,16 @@ export function MapList({ graph, mastery, selectedId, highlight, onSelect }: { g
           <ul className="flex flex-wrap gap-2">
             {nodes.map((n) => {
               const m = mastery[n.id] ?? "untested";
+              // Off the highlighted path: quieter, but the name stays readable (muted text, not a faded button).
+              const quiet = hi && !hi.has(n.id) && selectedId !== n.id;
               return (
                 <li key={n.id}>
                   <button
                     onClick={() => onSelect(n.id)}
                     aria-pressed={selectedId === n.id}
-                    className={`chip min-h-11 px-4 text-[0.95rem] ${selectedId === n.id ? "ring-3 ring-ink" : ""} ${hi && !hi.has(n.id) ? "opacity-40" : ""} ${n.fromNotes ? "" : "border-dashed"}`}
+                    className={`chip min-h-11 px-4 text-[0.95rem] ${selectedId === n.id ? "ring-3 ring-ink" : ""} ${quiet ? "bg-transparent text-muted font-semibold ring-1 ring-line" : ""} ${n.fromNotes ? "" : "border-dashed"}`}
                   >
-                    <span className="dot" style={{ background: `var(--m-${m})` }} aria-hidden />
+                    <span className={`dot ${quiet ? "opacity-50" : ""}`} style={{ background: `var(--m-${m})` }} aria-hidden />
                     {n.name}
                     <span className="sr-only">, {MASTERY_LABEL[m]}{n.fromNotes ? "" : ", not in your notes"}</span>
                   </button>

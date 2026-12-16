@@ -5,6 +5,8 @@ import { findRoot, nextStep, outcome, recordAnswer, startRun, type Answer, type 
 
 const wrong: Answer = { grade: "wrong", confidence: "unsure", repeatMisconception: false };
 const right: Answer = { grade: "correct", confidence: "sure", repeatMisconception: false };
+const guessedRight: Answer = { grade: "correct", confidence: "guess", repeatMisconception: false };
+const rightNotSure: Answer = { grade: "correct", confidence: "unsure", repeatMisconception: false };
 
 /** Answers whatever the engine asks with `pick(nodeId, followUp)` until it stops. Returns the asked sequence. */
 function play(graph: Graph, s: RCState, pick: (id: string, followUp: boolean) => Answer) {
@@ -15,6 +17,66 @@ function play(graph: Graph, s: RCState, pick: (id: string, followUp: boolean) =>
   }
   return { s, asked };
 }
+
+describe("a retest that checks a concept first", () => {
+  // Breaks if checkFirst is ignored: after failed lesson checks, the retest went straight to the target, and one
+  // right answer there ended in "no gap found" without the lesson's concept ever being checked again.
+  it("asks the concept to check first before the target", () => {
+    const { asked } = play(calc, startRun(calc, "slope", { checkFirst: ["fractions"] }), () => right);
+    expect(asked).toEqual(["fractions", "slope"]);
+  });
+
+  // Breaks if a right answer on the target can hide a foundation that is still missing.
+  it("still names the foundation as the root cause when it's wrong again, even if the target is right", () => {
+    const { s } = play(calc, startRun(calc, "slope", { checkFirst: ["fractions"] }), (id) => (id === "fractions" ? wrong : right));
+    expect(s.results.fractions).toBe("gap");
+    expect(s.results.slope).toBe("understood");
+    expect(outcome(s, calc)).toEqual({ kind: "gap", nodeId: "fractions" });
+  });
+
+  // Breaks if the concept already checked is asked a second time when the run digs under the target.
+  it("doesn't ask the checked concept again when the target is wrong", () => {
+    const { s, asked } = play(calc, startRun(calc, "slope", { checkFirst: ["fractions"] }), (id) => (id === "slope" ? wrong : right));
+    expect(asked).toEqual(["fractions", "slope", "slope?"]); // slope's only prerequisite here is fractions
+    expect(outcome(s, calc)).toEqual({ kind: "gap", nodeId: "slope" });
+  });
+
+  // Breaks if a concept to check first is skipped because it was recently green.
+  it("checks the concept even if it was recently marked understood", () => {
+    const { asked } = play(calc, startRun(calc, "slope", { checkFirst: ["fractions"], knownGreen: new Set(["fractions"]) }), () => right);
+    expect(asked).toEqual(["fractions", "slope"]);
+  });
+});
+
+describe("a concept that needs confirming", () => {
+  // Breaks if one right answer is enough: after failing both practice checks on slope, one right slope answer
+  // ended in "You found the gap and fixed it".
+  it("asks a second question before calling it understood", () => {
+    const { s, asked } = play(calc, startRun(calc, "slope", { confirm: ["slope"] }), () => right);
+    expect(asked).toEqual(["slope", "slope?"]);
+    expect(s.results.slope).toBe("understood");
+  });
+
+  // Breaks if right-then-wrong counts as understood, or stops without checking underneath.
+  it("treats right then wrong as a likely weak spot and checks underneath", () => {
+    const { s, asked } = play(calc, startRun(calc, "slope", { confirm: ["slope"] }), (id, f) => (id === "slope" && f ? wrong : right));
+    expect(s.results.slope).toBe("shaky");
+    expect(asked).toEqual(["slope", "slope?", "fractions"]);
+    expect(outcome(s, calc)).toEqual({ kind: "slip", nodeId: "slope" });
+  });
+
+  // Breaks if "Not sure" on the second question still counts as understood.
+  it("needs both answers sure", () => {
+    const { s } = play(calc, startRun(calc, "slope", { confirm: ["slope"] }), (id, f) => (f ? rightNotSure : right));
+    expect(s.results.slope).toBe("shaky");
+    expect(outcome(s, calc)).toEqual({ kind: "unsure", nodeIds: ["slope"] });
+  });
+
+  it("leaves other concepts at one question", () => {
+    const { asked } = play(calc, startRun(calc, "slope", { confirm: ["slope"] }), (id, f) => (id === "slope" ? (f ? wrong : wrong) : right));
+    expect(asked).toEqual(["slope", "slope?", "fractions"]);
+  });
+});
 
 describe("Root Cause engine", () => {
   it("digs down through confirmed gaps to the foundation that is missing", () => {
@@ -59,6 +121,37 @@ describe("Root Cause engine", () => {
       expect(s.root).toBeNull();
       expect(outcome(s, calc)).toEqual({ kind: "unsure", nodeIds: [id] });
     }
+  });
+
+  it("treats two correct guesses as uncertainty and never as a root cause", () => {
+    for (const id of calc.nodes.map((n) => n.id)) {
+      let s = recordAnswer(startRun(calc, id), calc, id, guessedRight);
+      s = recordAnswer(s, calc, id, guessedRight);
+      expect(s.done).toBe(true);
+      expect(s.root).toBeNull();
+      expect(outcome(s, calc)).toEqual({ kind: "unsure", nodeIds: [id] });
+    }
+  });
+
+  it("still counts a wrong answer followed by a lucky guess as a gap", () => {
+    let s = recordAnswer(startRun(calc, "slope"), calc, "slope", wrong);
+    s = recordAnswer(s, calc, "slope", guessedRight);
+    expect(s.results.slope).toBe("gap");
+    expect(nextStep(s)).toEqual({ nodeId: "fractions", followUp: false });
+  });
+
+  it("counts a right answer marked 'Not sure' as uncertainty, not a confident pass", () => {
+    for (const id of calc.nodes.map((n) => n.id)) {
+      const s = recordAnswer(startRun(calc, id), calc, id, rightNotSure);
+      expect(s.done).toBe(true);
+      expect(s.results[id]).toBe("shaky");
+      expect(outcome(s, calc)).toEqual({ kind: "unsure", nodeIds: [id] });
+    }
+  });
+
+  it("reports no gap only when every answer was right and sure", () => {
+    const { s } = play(calc, startRun(calc, "slope"), () => right);
+    expect(outcome(s, calc)).toEqual({ kind: "clear" });
   });
 
   it("skips the follow-up when the same misconception keeps coming back", () => {

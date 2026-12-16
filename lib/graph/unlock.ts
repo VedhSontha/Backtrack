@@ -67,3 +67,11 @@ const MINUTES: Record<Mastery, number> = { gap: 12, untested: 12, amber: 6, gree
 export function estimateMinutes(path: string[], mastery: Record<string, Mastery>): number {
   return path.reduce((sum, id) => sum + MINUTES[mastery[id] ?? "untested"], 0);
 }
+
+/**
+ * The map in the "After" preview: as it would look once `root` is fixed. Only the root changes. What it unlocks
+ * keeps its own state (a gap above it is still unlearned, not "Not tested"): the preview lights those up instead.
+ */
+export function afterFixing(mastery: Record<string, Mastery>, root: string): Record<string, Mastery> {
+  return { ...mastery, [root]: "green" };
+}

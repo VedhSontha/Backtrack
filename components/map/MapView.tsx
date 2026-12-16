@@ -4,8 +4,9 @@ import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "
 import { useRouter } from "next/navigation";
 import { Boxes, List, Maximize2, Sparkles, X } from "lucide-react";
 import type { Graph, Mastery } from "@/lib/graph/types";
-import { estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
+import { afterFixing, estimateMinutes, recoveryPath, unlocks } from "@/lib/graph/unlock";
 import { addTopics } from "@/app/app/subjects/actions";
+import { MASTERY_LABEL } from "@/lib/mastery";
 import { Map3D, type Map3DHandle } from "./Map3D";
 import { MapList } from "./MapList";
 import { NodePanel } from "./NodePanel";
@@ -65,14 +66,17 @@ export function MapView({
   const path = useMemo(() => (rootOk && target ? recoveryPath(graph, rootOk, target) : []), [graph, rootOk, target]);
   const minutes = estimateMinutes(path.length ? path : rootOk ? [rootOk] : [], mastery);
 
-  const shownMastery = useMemo(() => {
-    if (!after || !rootOk) return mastery;
-    // After fixing the root, the gaps above it are no longer blocked: show them as ready to learn.
-    const m: Record<string, Mastery> = { ...mastery, [rootOk]: "green" };
-    for (const id of opened) if (m[id] === "gap") m[id] = "untested";
-    return m;
-  }, [after, rootOk, mastery, opened]);
+  const shownMastery = useMemo(() => (after && rootOk ? afterFixing(mastery, rootOk) : mastery), [after, rootOk, mastery]);
   const highlight = after && rootOk ? [rootOk, ...opened] : path.length ? path : null;
+  // The details panel shows the view the map shows, and says when that's the After preview rather than now.
+  const panelNote =
+    !after || !rootOk || !selected
+      ? null
+      : selected === rootOk
+        ? `After view: as if ${name(rootOk)} were fixed. Right now it's marked ${MASTERY_LABEL[mastery[rootOk] ?? "untested"]}.`
+        : opened.includes(selected)
+          ? `After view: unlocked once ${name(rootOk)} is fixed.`
+          : null;
 
   function select(id: string) {
     setSelected(id);
@@ -160,7 +164,7 @@ export function MapView({
           <div className="mt-3"><Legend /></div>
         </div>
         {selected ? (
-          <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={mastery} onSelect={select} onClose={() => setSelected(null)} />
+          <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={shownMastery} note={panelNote} onSelect={select} onClose={() => setSelected(null)} />
         ) : (
           <aside className="card p-5 content-start gap-2 hidden lg:grid">
             <h2 className="text-xl font-extrabold">Pick a concept</h2>
