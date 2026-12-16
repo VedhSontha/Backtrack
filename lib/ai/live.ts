@@ -2,12 +2,9 @@ import "server-only";
 import { GoogleGenAI, FinishReason } from "@google/genai";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { AIDeps } from "./client";
+import { isDailyQuota, modelChain } from "./models";
 
 let ai: GoogleGenAI | null = null;
-
-function model() {
-  return process.env.GEMINI_MODEL || "gemini-3.8-flash";
-}
 
 export function liveDeps(): AIDeps {
   const key = process.env.GEMINI_API_KEY;
@@ -16,22 +13,30 @@ export function liveDeps(): AIDeps {
   const admin = createAdminSupabase();
 
   return {
-    async generate({ system, parts, jsonSchema }) {
-      const res = await ai!.models.generateContent({
-        model: model(),
-        contents: [
-          {
-            role: "user",
-            parts: parts.map((p) => ("text" in p ? { text: p.text } : { inlineData: { data: p.image.base64, mimeType: p.image.mediaType } })),
+    models: modelChain(process.env),
+    async generate({ model, system, parts, jsonSchema }) {
+      let res;
+      try {
+        res = await ai!.models.generateContent({
+          model,
+          contents: [
+            {
+              role: "user",
+              parts: parts.map((p) => ("text" in p ? { text: p.text } : { inlineData: { data: p.image.base64, mimeType: p.image.mediaType } })),
+            },
+          ],
+          config: {
+            systemInstruction: system,
+            responseMimeType: "application/json",
+            responseJsonSchema: jsonSchema,
+            temperature: 0.4,
           },
-        ],
-        config: {
-          systemInstruction: system,
-          responseMimeType: "application/json",
-          responseJsonSchema: jsonSchema,
-          temperature: 0.4,
-        },
-      });
+        });
+      } catch (e) {
+        // The free tier's per-day limit (quota id "...PerDay..."): mark it, so the call moves on and skips this model today.
+        if (isDailyQuota(e)) throw Object.assign(e as object, { daily: true });
+        throw e;
+      }
       const finish = res.candidates?.[0]?.finishReason;
       const blocked = Boolean(res.promptFeedback?.blockReason) || finish === FinishReason.SAFETY || finish === FinishReason.PROHIBITED_CONTENT;
       return { text: res.text, blocked };

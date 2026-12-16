@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { AIError, callJSON, setAIDepsForTests, type AIDeps, type ModelReply } from "./client";
+import { AIError, aiErrorResponse, callJSON, setAIDepsForTests, type AIDeps, type ModelReply } from "./client";
 
 const schema = z.object({ answer: z.number() });
 
@@ -26,9 +26,35 @@ function makeDeps(replies: (ModelReply | Error)[]) {
       cacheSet: async (k, v) => void cache.set(k, v),
     },
     sleep: async () => {},
+    models: ["only-model"],
   };
   return { deps, calls: () => calls, usage };
 }
+
+/** Deps with several models, each answering from its own script; records which models were asked. */
+function makeModelDeps(script: Record<string, (ModelReply | Error)[]>) {
+  const asked: string[] = [];
+  const seen = new Map<string, number>();
+  const base = makeDeps([]);
+  const deps: AIDeps = {
+    ...base.deps,
+    models: Object.keys(script),
+    generate: async (req) => {
+      asked.push(req.model);
+      const list = script[req.model];
+      const n = seen.get(req.model) ?? 0;
+      seen.set(req.model, n + 1);
+      const r = list[Math.min(n, list.length - 1)];
+      if (r instanceof Error) throw r;
+      return r;
+    },
+  };
+  return { deps, asked };
+}
+
+const outOfQuota = () => Object.assign(new Error("429 quota"), { status: 429, daily: true });
+const busy = () => Object.assign(new Error("503 high demand"), { status: 503 });
+const good = { text: '{"answer": 4}' };
 
 const rateLimited = () => Object.assign(new Error("429"), { status: 429 });
 const base = { userId: "user-1", schema, system: "s", parts: [{ text: "q" }] };
@@ -101,6 +127,54 @@ describe("callJSON", () => {
     const text = JSON.stringify(sent);
     for (const k of ["maxLength", "maximum", "minimum"]) expect(text).not.toContain(`"${k}"`);
     expect(text).toContain('"note"');
+  });
+
+  // Breaks if a model that is out of today's quota (or busy) fails the request instead of handing it to the next model.
+  it("moves on to the next model when one is out of quota or busy, without waiting", async () => {
+    const f = makeModelDeps({ a: [outOfQuota()], b: [busy()], c: [good] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).resolves.toEqual({ answer: 4 });
+    expect(f.asked).toEqual(["a", "b", "c"]);
+  });
+
+  // Breaks if students see "busy, try in a minute" when the day's allowance is really gone, or "used up" when it isn't.
+  it("says today's allowance is used up only when every model is out of quota", async () => {
+    const f = makeModelDeps({ a: [outOfQuota()], b: [outOfQuota()] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "quota" });
+    expect(f.asked).toEqual(["a", "b"]);
+    const g = makeModelDeps({ a: [outOfQuota()], b: [busy()] });
+    setAIDepsForTests(g.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "busy" });
+  });
+
+  // Breaks if every request keeps knocking on a model that has already run out for the day.
+  it("skips a model that ran out of quota on the following requests", async () => {
+    const f = makeModelDeps({ a: [outOfQuota()], b: [good] });
+    setAIDepsForTests(f.deps);
+    await callJSON(base);
+    await callJSON(base);
+    expect(f.asked).toEqual(["a", "b", "b"]);
+  });
+
+  // Breaks if one unavailable model (a 404, say) stops the request while other models could still answer.
+  it("moves on when a model fails in any other way, and reports the most useful problem", async () => {
+    const gone = () => Object.assign(new Error("404 model not found"), { status: 404 });
+    const f = makeModelDeps({ a: [gone()], b: [good] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).resolves.toEqual({ answer: 4 });
+    const g = makeModelDeps({ a: [outOfQuota()], b: [gone()] });
+    setAIDepsForTests(g.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "quota" });
+    const h = makeModelDeps({ a: [gone()], b: [gone()] });
+    setAIDepsForTests(h.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "api" });
+  });
+
+  it("reports the used-up allowance with its own message, as a 429", () => {
+    const r = aiErrorResponse(new AIError("quota"));
+    expect(r.status).toBe(429);
+    expect(r.body.error).toMatch(/used up/i);
   });
 
   // Breaks if one over-long text throws away an otherwise good answer.

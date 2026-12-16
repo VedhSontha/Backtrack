@@ -69,7 +69,7 @@ This document has two parts.
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
 | Git branch | `build/backtrack` (all work is here; **no remote yet**, nothing has been pushed) |
 | Last commit | The rename to Backtrack (16 Dec 2026), after all review fixes in `45de17c` (sections 16.3 and 16.4). Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
-| Tests | **322 passing** across 31 test files (Vitest). Type-check and lint clean. Production build passes. |
+| Tests | **331 passing** across 32 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
 | Live status | **Connected 16 Dec 2026** (Supabase in Singapore, Gemini key accepted). Live and working: guest sign-in, email sign-up, dashboard, creating a subject, PDF upload and storage. Building a map works since the format fix (section 16.5): the user's 60-page embedded systems notes became a 29-concept map. **But `gemini-3.8-flash` is overloaded right now**: that build took 3.4 minutes, and test calls took 2–4 minutes or failed with 503 "high demand". The AI routes stop at 60 s on Vercel (`maxDuration`), so speed must be solved before deploying; the choice (another model through `GEMINI_MODEL`, a longer limit, or both) is the user's. |
 | Outside review score | **76 / 100**, then **84 / 100** on the second review. Later reviews gave findings without a new score; all code findings are fixed (sections 16.3, 16.4). See [section 16](#16-the-outside-review-and-what-we-fixed). |
@@ -593,7 +593,9 @@ Kept on purpose: the 800-weight extruded headline (it is the brand mark), and th
 
 ## 14. Testing and verification
 
-### 14.1 Unit tests: 322 passing in 31 files
+### 14.1 Unit tests: 331 passing in 32 files
+
+Added with the model fallback (16 Dec): `lib/ai/models.test.ts` (4: the default order is five models, settings override it, an empty setting turns it off; only the per-day quota error counts as "used up") and 5 in `lib/ai/callJSON.test.ts` (moves on when a model is used up, busy or failing; says "used up" only when every model is; skips a used-up model on later requests; the most useful problem wins; the used-up message is a 429). Five mutations, all caught.
 
 Added with the map layout fix (16 Dec): `lib/graph/layout.test.ts` (18: levels by the longest prerequisite chain; long names planned as two lines; crowded maps in rows, sparse ones keep their tuned spacing; spacing never below a label's size; one level's concepts pushed apart without changing levels, and pulled to the middle; the camera fit leaves room for labels and the covered strip; crowded maps open as a list on phones). Five mutations, all caught.
 
@@ -814,6 +816,14 @@ Model timings on the user's notes (one run each; Google reported high demand thr
 | `gemini-flash-latest`, `gemini-2.5-flash` | not available to the key (404) | |
 
 The model choice stays with the user (Gemini rule).
+
+### 16.7 The free Gemini quota, and falling back across models (16 Dec)
+
+The user's free key allows **20 requests a day per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`, limit 20). Testing on 16 Dec (probes, timings, comparisons) used up `gemini-3.8-flash` and `gemini-3.7-flash` until midnight Pacific (about 1:30 PM IST on 17 Dec). The user's Google AI Pro trial doesn't raise API limits (it applies to the AI Studio website only); the API's paid tier needs linked billing and at least $5 prepaid, which is the user's call. A quality comparison on the user's notes found no difference between 3.8 and 3.7 where both answered (both made the same slip: saying plain `ADD` sets the flags on ARM).
+
+With the user's OK ("add 3.8, 3.7, 3.6 and so on to get around 100 requests a day"), every AI call now tries `GEMINI_MODEL` (3.8-flash) and then `GEMINI_FALLBACK_MODELS` (default 3.7-flash, 3.6-flash, 3.5-flash, 3.5-flash-lite): five models, about 100 free requests a day. A model that is out of its daily quota, busy or failing passes the request to the next one at once; a used-up model is skipped for an hour; if any model was only busy, the list is tried once more after 2.5 s. Students now see "Today's free AI allowance is used up" instead of "busy" when every model has run out. Prompts, temperature and formats are unchanged. Logic in `lib/ai/models.ts` and `callJSON` (`lib/ai/client.ts`).
+
+Checked: 3.5-flash answers the question format (both questions usable); 3.6-flash did earlier; 3.5-flash-lite and 3.1-flash-lite were busy, so they're unconfirmed; 3-flash-preview isn't available to the key. In the app, with 3.8 and 3.7 used up, a diagnosis request fell back and returned correct questions on "Condition Codes and the S Suffix", but took **113 s**. The routes stop at 60 s on Vercel (`maxDuration = 60`), so that limit must be raised for deployment.
 
 ---
 
@@ -1051,7 +1061,7 @@ Read, in this order:
 |---|---|
 | Branch / last commit | `build/backtrack` / the rename to Backtrack, after the review fixes in `45de17c` (not pushed: no remote yet) |
 | Remote | **None yet** |
-| Tests | 322 / 322 passing |
+| Tests | 331 / 331 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
 | Database | **Applied** 16 Dec 2026 to the Supabase project (Singapore): 16 tables, all with row-level security; private `materials` bucket; `rls.sql` 12/12 PASS, no test users left behind |
