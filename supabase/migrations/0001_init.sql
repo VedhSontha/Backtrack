@@ -1,4 +1,4 @@
--- Rootmap schema. Every user-owned table is locked to its owner with row-level security.
+-- Backtrack schema. Every user-owned table is locked to its owner with row-level security.
 -- Shared stacks are the only rows anyone (including logged-out visitors) can read.
 
 create extension if not exists pgcrypto;

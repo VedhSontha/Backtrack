@@ -32,7 +32,7 @@ export default async function SubjectsPage() {
           <div className="print-card max-w-xl p-8 mt-4 rotate-[-1deg]">
             <h2 className="text-2xl font-extrabold">Start with one subject</h2>
             <p className="mt-2 text-muted">
-              Add the subject you&apos;re most worried about. Then add its topics, or drop in your notes and Rootmap will find them for you.
+              Add the subject you&apos;re most worried about. Then add its topics, or drop in your notes and Backtrack will find them for you.
             </p>
           </div>
         ) : (

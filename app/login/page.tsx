@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main id="main" className="min-h-dvh grid lg:grid-cols-[1.05fr_1fr] bg-paper">
       <section className="relative hidden lg:flex flex-col justify-between bg-sand text-ink p-12 overflow-clip isolate">
-        <Link href="/" aria-label="Rootmap home">
+        <Link href="/" aria-label="Backtrack home">
           <Wordmark />
         </Link>
         <div className="max-w-md">
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             Stuck on one topic? The gap is usually underneath it.
           </p>
           <p className="mt-6 text-ink-2 text-lg max-w-sm">
-            Rootmap turns your own notes into a map of what you need to know first, and keeps track of what you&apos;ve mastered.
+            Backtrack turns your own notes into a map of what you need to know first, and keeps track of what you&apos;ve mastered.
           </p>
         </div>
         <svg aria-hidden className="absolute -right-24 -bottom-24 -z-10 w-[520px] text-white/10" viewBox="0 0 200 200" fill="none" stroke="currentColor">
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="flex flex-col justify-center px-5 py-10 sm:px-12">
         <div className="lg:hidden mb-8">
-          <Link href="/" aria-label="Rootmap home" className="text-plum">
+          <Link href="/" aria-label="Backtrack home" className="text-plum">
             <Wordmark />
           </Link>
         </div>

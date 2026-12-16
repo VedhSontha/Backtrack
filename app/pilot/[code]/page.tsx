@@ -9,7 +9,7 @@ import type { MapRow } from "@/lib/db/types";
 import type { Mastery } from "@/lib/graph/types";
 import { joinPilot } from "./actions";
 
-export const metadata: Metadata = { title: "Rootmap study", robots: { index: false } };
+export const metadata: Metadata = { title: "Backtrack study", robots: { index: false } };
 
 function Shell({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
@@ -51,7 +51,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
             <li>You&apos;ll be shown as an anonymous label (like P3). Don&apos;t type your name anywhere.</li>
             <li>Your answers are sent to Google&apos;s Gemini AI to be marked and explained.</li>
             <li>The lessons use study notes shared by the person running this study. You get your own private copy for the session.</li>
-            <li>Results are reported honestly, including if Rootmap didn&apos;t help.</li>
+            <li>Results are reported honestly, including if Backtrack didn&apos;t help.</li>
           </ul>
           {error && <p role="alert" className="font-semibold text-[#8a2443]">Couldn&apos;t start a guest session. Try again in a moment.</p>}
           <button className="btn btn-primary justify-self-start">I understand, start</button>
@@ -65,7 +65,7 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
       <Shell label={run.participant_label}>
         <div className="print-card p-8 max-w-xl">
           <h1 className="font-display text-3xl font-extrabold">Thank you!</h1>
-          <p className="mt-2 text-lg">You&apos;re all done. Your answers help show whether Rootmap really finds the gap behind the gap.</p>
+          <p className="mt-2 text-lg">You&apos;re all done. Your answers help show whether Backtrack really finds the gap behind the gap.</p>
           {run.pre && run.post && <p className="mt-3 text-muted">Quiz 1: {run.pre.correct}/{run.pre.total} · Quiz 2: {run.post.correct}/{run.post.total}</p>}
         </div>
       </Shell>

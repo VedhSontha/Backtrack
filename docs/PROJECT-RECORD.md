@@ -1,6 +1,6 @@
-# Rootmap: the complete project record and handoff
+# Backtrack: the complete project record and handoff
 
-> **One line:** Rootmap turns a student's own notes into a 3D map of how the ideas depend on each other, then finds the *missing foundation* behind the topic they're stuck on, teaches it, checks it, and keeps checking it over the following days.
+> **One line:** Backtrack turns a student's own notes into a 3D map of how the ideas depend on each other, then finds the *missing foundation* behind the topic they're stuck on, teaches it, checks it, and keeps checking it over the following days.
 >
 > **Tagline:** Find the gap behind the gap.
 
@@ -61,15 +61,15 @@ This document has two parts.
 
 | Item | Value |
 |---|---|
-| Project | **Rootmap** (working name) |
+| Project | **Backtrack** (renamed from Rootmap on 16 Dec 2026 at the user's request; commits before that use the old name) |
 | Hackathon | **Ryze Hacks 2026**, https://ryzehacks.devpost.com/ |
 | Track | **AI in Education** (main). It also touches Accessible Education (Hindi toggle, readable font, text size, reduce motion) and Wellbeing & Productivity (planner). |
 | Track prize | "Best AI in Education". **Opt-in**: it must be ticked on the submission form. |
 | Deadline | **Thu 17 Dec 2026, 11:45 PM PST = Fri 18 Dec 2026, 1:15 PM IST.** Aim to submit by noon IST Friday. |
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
-| Git branch | `build/rootmap` (all work is here; **no remote yet**, nothing has been pushed) |
-| Last commit | `45de17c` (16 Dec 2026): all review fixes (sections 16.3 and 16.4), then this record's update. Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
-| Tests | **278 passing** across 27 test files (Vitest). Type-check and lint clean. Production build passes. |
+| Git branch | `build/backtrack` (all work is here; **no remote yet**, nothing has been pushed) |
+| Last commit | The rename to Backtrack (16 Dec 2026), after all review fixes in `45de17c` (sections 16.3 and 16.4). Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
+| Tests | **280 passing** across 28 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
 | Live status | **Not yet connected to a real database or AI.** Every screen has been checked in the browser with sample data; the live paths (sign-in, saving, AI generation) wait for `.env.local`. |
 | Outside review score | **76 / 100**, then **84 / 100** on the second review. Later reviews gave findings without a new score; all code findings are fixed (sections 16.3, 16.4). See [section 16](#16-the-outside-review-and-what-we-fixed). |
@@ -136,7 +136,7 @@ When a student is stuck on a topic, say the chain rule, they re-study the chain 
 > - **Student A** writes **4/3**: they flipped rise and run. That is a slope misconception.
 > - **Student B** writes **3/8**: they got the rise right but then divided wrongly. That is a **fractions** problem.
 >
-> A mark scheme gives both students the same zero. Rootmap gives them different next steps.
+> A mark scheme gives both students the same zero. Backtrack gives them different next steps.
 
 This example drives the landing page, the demo and the video.
 
@@ -177,7 +177,7 @@ From `IDEAS.md` (15 Dec). Scores are our own estimates at the time.
 
 **Decision:** Root Cause as the core, with Find the Flaw, Teach-Back and Mistake X-ray as parts of one connected learning loop around it. Exit-Ticket Triage was cut (see [section 23](#23-known-limits-and-cut-features)).
 
-**Why it wins:** tutors explain the topic you ask about; Rootmap diagnoses *which* topic you should have asked about. The graph lighting up step by step and stopping on "Fractions" is a strong 20-second demo moment.
+**Why it wins:** tutors explain the topic you ask about; Backtrack diagnoses *which* topic you should have asked about. The graph lighting up step by step and stopping on "Fractions" is a strong 20-second demo moment.
 
 ---
 
@@ -185,11 +185,11 @@ From `IDEAS.md` (15 Dec). Scores are our own estimates at the time.
 
 ### 6.1 The intent (from the design spec)
 
-A study platform for students. You sign in, add your subjects and drop in your study materials. Rootmap turns them into a 3D map of every concept, laid out by what you need to know first. The map is the heart of the app: the learning tools act on its concepts, and a planner keeps track of your actual study life. Rootmap **remembers** you across sessions: what you've mastered, the mistakes you keep making, and when your exams are.
+A study platform for students. You sign in, add your subjects and drop in your study materials. Backtrack turns them into a 3D map of every concept, laid out by what you need to know first. The map is the heart of the app: the learning tools act on its concepts, and a planner keeps track of your actual study life. Backtrack **remembers** you across sessions: what you've mastered, the mistakes you keep making, and when your exams are.
 
 ### 6.2 The v3 aim (agreed 15 Dec, overrides the earlier plan)
 
-> Evidence that Rootmap knows **why** a student is struggling, **what** to learn next, and **whether** they learned it.
+> Evidence that Backtrack knows **why** a student is struggling, **what** to learn next, and **whether** they learned it.
 
 Priority order agreed with the user:
 
@@ -259,7 +259,7 @@ These come from the user during the project. Several are quoted exactly because 
 
 | # | Feature | What it does | Status |
 |---|---|---|---|
-| 1 | **Loading screen** | The Rootmap mark draws itself while concept dots gather; skipped on repeat visits in the same tab; fades under reduced motion. Beige background, indigo dots. | ✅ |
+| 1 | **Loading screen** | The Backtrack mark draws itself while concept dots gather; skipped on repeat visits in the same tab; fades under reduced motion. Beige background, indigo dots. | ✅ |
 | 2 | **Landing page** `/` | Extruded tilted headline "Find the gap behind the gap."; a **clickable 3D hero map** (click any concept and the taped card shows that concept's root cause and lights the path back); the two-students example; "How it works" as a list beside one turnable 3D object per step; honest FAQ; pilot method (no results claimed). | ✅ |
 | 3 | **Public demo** `/try` | **No account.** A full learning cycle on a sample calculus map: (1) find the cause, (2) a short lesson with 2 checks, (3) try again with **new questions never seen before** (a separate retest bank), checking the lesson's concept first when its checks failed, and ending on a **journey card** (Before, Practised, After) that only claims what the answers show. 16 concepts, 32 diagnostic questions, 32 retest questions and 16 lessons, all hand-written; options shuffled so no letter is always right. The welcome collapses to a slim header once a topic is picked, so the question fits on a phone screen. `/try?topic=slope` starts straight on the landing page's example. No AI calls, nothing saved. | ✅ |
 | 4 | **Sign-in** `/login` | Email + password, or **Continue as guest** (Supabase anonymous sign-in). A guest can upgrade to email later in Settings. | 🔌 |
@@ -355,7 +355,7 @@ Lesson checks say "N of M right" and, separately, how many of those were right w
 
 ### 9.5 Verified replays (the two-students example, in the real `/try` page)
 
-| Student's answers | Rootmap now says |
+| Student's answers | Backtrack now says |
 |---|---|
 | 4/3, then right on the follow-up, everything underneath right | "Most likely weak spot, not confirmed: **Slope**" |
 | 3/8, then right on the follow-up, then fraction questions wrong | "Your root cause is **Fractions**" |
@@ -593,7 +593,9 @@ Kept on purpose: the 800-weight extruded headline (it is the brand mark), and th
 
 ## 14. Testing and verification
 
-### 14.1 Unit tests: 278 passing in 27 files
+### 14.1 Unit tests: 280 passing in 28 files
+
+Added with the rename (16 Dec): `lib/name.test.ts` (2: fails if any page, component, library file, database file or project config still says the old name, Rootmap).
 
 Added after the second review: `lib/demo/try.test.ts` (6: no answer letter is right more than half the time in lesson checks, diagnosis or retest questions; shuffling keeps each right answer; the retest never repeats a diagnosis or lesson question and uses new numbers), `lib/checks.test.ts` (4: a "Not sure" right answer is right but not sure; no pass on a lucky guess), 4 more engine tests (two lucky guesses → uncertainty for every concept; wrong then a lucky guess → still a gap; right but "Not sure" → uncertainty; "no gap" only when all answers were sure), 4 `shuffleQuiz` tests in `lib/pilot.test.ts`, and the retest bank in `lib/demo/questions.test.ts` (33 more), and `components/map/labels.test.ts` (3: a concept's label HTML goes when the map drops the concept; the vitest config now also runs `components/**/*.test.ts`). The table below is from before those additions.
 
@@ -644,7 +646,7 @@ Added after the second review: `lib/demo/try.test.ts` (6: no answer letter is ri
 
 ## 15. Timeline and commit history
 
-All on branch `build/rootmap`, oldest first:
+All on branch `build/backtrack`, oldest first:
 
 | Commit | What |
 |---|---|
@@ -807,7 +809,7 @@ Ordered by what moves the score most. **Owner:** "You" = the user (needs account
 | 4 | Apply migrations and run the security tests | Agent (once keys exist) | `node scripts/db-apply.mjs supabase/migrations/0001_init.sql supabase/migrations/0002_v3.sql`, then `node scripts/db-apply.mjs supabase/tests/rls.sql` |
 | 5 | **Live end-to-end run**: guest sign-in → subject → upload a real PDF → build map → Root Cause → lesson → Teach-Back → Find the Flaw → retest → reviews → memory → refresh and check everything saved | Agent + You | Fix whatever breaks. This is the biggest Technical Execution risk. |
 | 6 | Try Mistake X-ray with 2–3 real photos of wrong working | You (photos) + Agent | |
-| 7 | **Public GitHub repo**: create it, add it as the remote, push `build/rootmap` (or merge to `main` first) | You (account) + Agent | Check nothing secret is in the history first |
+| 7 | **Public GitHub repo**: create it, add it as the remote, push `build/backtrack` (or merge to `main` first) | You (account) + Agent | Check nothing secret is in the history first |
 | 8 | **Deploy to Vercel** with the environment variables set there | You (account) + Agent | Then re-run the live check on the deployed URL |
 | 9 | **Ryze Submission ID** from ryzeapp.org/hackathon | You | Without it the project may not be judged |
 | 10 | **Demo video, 3 minutes or less**, on YouTube or Vimeo | You | Plan in [section 19](#19-demo-video-plan) |
@@ -833,7 +835,7 @@ Ordered by what moves the score most. **Owner:** "You" = the user (needs account
 | 20 | Empty states and error states on every screen, checked live | Agent |
 | 21 | Animation polish; the 3D map's vertical spread on wide screens | Agent |
 | 22 | Update the README (beige design, honest outcomes, `/try` full cycle, test count) | Agent |
-| 23 | Merge `build/rootmap` into `main` | You decide |
+| 23 | Merge `build/backtrack` into `main` | You decide |
 
 ### Not planned before the deadline
 
@@ -848,7 +850,7 @@ Sharing study stacks, teacher triage, "plan my revision", Google sign-in, more l
 | Time | On screen | Voice-over (plain) |
 |---|---|---|
 | 0:00–0:20 | The slope question; Student A writes 4/3, Student B writes 3/8 | "Same question, same zero mark. Different reasons." |
-| 0:20–0:35 | Landing page; click a concept on the 3D map | "Rootmap finds the gap behind the gap." |
+| 0:20–0:35 | Landing page; click a concept on the 3D map | "Backtrack finds the gap behind the gap." |
 | 0:35–1:05 | Upload real notes → the map builds | "It reads your own notes and maps what you need to know first." |
 | 1:05–1:45 | Root Cause live: confidence taps, digging down, "Your root cause is Fractions", unlocks 6 | "It only digs where you're shaky, and it's honest about what it can prove." |
 | 1:45–2:20 | Lesson (with page citations) → Teach-Back by voice → Find the Flaw → green | "Then it teaches the missing piece and checks you can explain it." |
@@ -893,7 +895,7 @@ Tips: type the topic live so judges see it isn't hard-coded; show one fallback (
 
 ## 22. Every decision we made (rulings log)
 
-Each line: what was decided, why, and what it costs if wrong. Source: `.superpowers/sdd/2026-12-15-rootmap/progress.md`.
+Each line: what was decided, why, and what it costs if wrong. Source: `.superpowers/sdd/2026-12-15-backtrack/progress.md`.
 
 **Build approach**
 - Built inline (no separate agent per task) with one review at the end: the user chose it. Cost: fewer per-task checks.
@@ -966,14 +968,14 @@ Each line: what was decided, why, and what it costs if wrong. Source: `.superpow
 
 ## H1. Read this first
 
-You are picking up **Rootmap**, a Ryze Hacks 2026 entry (AI in Education). The code is feature-complete for the agreed scope and checked with sample data. **The main job now is the live connection, deployment, the pilot, the video and the submission**, before **Fri 18 Dec 2026, 1:15 PM IST**.
+You are picking up **Backtrack**, a Ryze Hacks 2026 entry (AI in Education). The code is feature-complete for the agreed scope and checked with sample data. **The main job now is the live connection, deployment, the pilot, the video and the submission**, before **Fri 18 Dec 2026, 1:15 PM IST**.
 
 Read, in this order:
 
 1. This file, Part 1, sections 1, 7, 9, 14.3 and 18.
 2. `AGENTS.md`: this is **Next.js 16**, which differs from older versions. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next code.
-3. `.superpowers/sdd/2026-12-15-rootmap/progress.md`: the running ledger of every task and ruling. **Append to it** when you finish work or make a decision.
-4. `docs/superpowers/specs/2026-12-15-rootmap-design.md` (the design, with the v3 section that overrides earlier parts) and `docs/superpowers/plans/2026-12-15-rootmap.md` (the build plan).
+3. `.superpowers/sdd/2026-12-15-backtrack/progress.md`: the running ledger of every task and ruling. **Append to it** when you finish work or make a decision.
+4. `docs/superpowers/specs/2026-12-15-backtrack-design.md` (the design, with the v3 section that overrides earlier parts) and `docs/superpowers/plans/2026-12-15-backtrack.md` (the build plan).
 
 ## H2. Rules that must not be broken
 
@@ -986,7 +988,7 @@ Read, in this order:
 7. **Beige is the main colour.** The dark surface is the 3D map only. Mint is the action colour; indigo the accent. No purple as a main colour.
 8. **Keep the "less AI" rules:** no all-caps eyebrow labels, no greeting headline, no pill buttons, no progress rings, no `transition-all`, no `hover:scale` on cards.
 9. **Honest diagnosis:** only a confirmed gap is called a "root cause".
-10. **Never commit to `main`** without the user saying so; work on `build/rootmap`. Don't push until the user has created the remote and agreed.
+10. **Never commit to `main`** without the user saying so; work on `build/backtrack`. Don't push until the user has created the remote and agreed.
 11. **Test first** for any logic change (write the failing test, watch it fail, then fix). Run the whole suite before claiming done.
 12. **Don't delete the user's data or force-push.**
 
@@ -994,13 +996,13 @@ Read, in this order:
 
 | Thing | State |
 |---|---|
-| Branch / last commit | `build/rootmap` / `45de17c` (all review fixes committed; not pushed: no remote yet) |
+| Branch / last commit | `build/backtrack` / the rename to Backtrack, after the review fixes in `45de17c` (not pushed: no remote yet) |
 | Remote | **None yet** |
-| Tests | 278 / 278 passing |
+| Tests | 280 / 280 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
 | Database | Migrations written, **not applied** |
-| `.env.local` | **Does not exist yet**: the user must create it |
+| `.env.local` | Created blank from `.env.example` on 16 Dec (git ignores it); **the user is filling in the keys** (H4.1) |
 | Deployed | **No** |
 | Pilot | Built, **not run** |
 | Video | **Not recorded** |

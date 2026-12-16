@@ -5,7 +5,7 @@ import { ScanSearch } from "lucide-react";
 import { StepObject } from "./StepObject";
 
 const FLOW = [
-  { title: "Drop your notes", body: "A PDF or pasted text. Rootmap reads it in your browser and keeps the file private." },
+  { title: "Drop your notes", body: "A PDF or pasted text. Backtrack reads it in your browser and keeps the file private." },
   { title: "See the map", body: "Every concept as a node, foundations first, coloured by how well you know it." },
   { title: "Find the root cause", body: "A few questions, each with a 'how sure are you?' tap. It digs down only where you're shaky." },
   { title: "Learn the missing piece", body: "A short lesson from your own notes, with a worked example and three quick checks." },

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Try a live diagnosis", description: 
 
 const header = (
   <header className="flex flex-wrap items-center justify-between gap-3 px-5 md:px-10 py-4">
-    <Link href="/" aria-label="Rootmap home"><Wordmark /></Link>
+    <Link href="/" aria-label="Backtrack home"><Wordmark /></Link>
     <Link href="/login" className="btn btn-ghost btn-sm">Use my own notes</Link>
   </header>
 );
@@ -28,7 +28,7 @@ export default async function TryPage({ searchParams }: { searchParams: Promise<
               <p className="chip bg-mint rotate-[-2deg]">Sample subject · differential calculus</p>
               <h1 className="mt-4 font-display text-[clamp(36px,5.4vw,64px)] font-extrabold leading-[0.98] tracking-[-0.04em]">Try a live diagnosis</h1>
               <p className="mt-3 text-lg text-ink-2 max-w-[34em]">
-                Pick the topic that feels hardest. Answer a few questions and tap how sure you are. Rootmap digs down only where you&apos;re shaky and finds the missing foundation, then teaches it and checks again. About 5 minutes, no account.
+                Pick the topic that feels hardest. Answer a few questions and tap how sure you are. Backtrack digs down only where you&apos;re shaky and finds the missing foundation, then teaches it and checks again. About 5 minutes, no account.
               </p>
             </div>
           </section>
@@ -39,7 +39,7 @@ export default async function TryPage({ searchParams }: { searchParams: Promise<
             <h1 className="sr-only">Try a live diagnosis</h1>
           </section>
         }
-        footnote={<p className="mt-6 text-sm text-muted max-w-2xl">These sample questions are written in advance, so this demo is instant and nothing is saved. With your own notes, Rootmap writes questions for your material.</p>}
+        footnote={<p className="mt-6 text-sm text-muted max-w-2xl">These sample questions are written in advance, so this demo is instant and nothing is saved. With your own notes, Backtrack writes questions for your material.</p>}
       />
     </main>
   );

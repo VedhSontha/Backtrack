@@ -98,7 +98,7 @@ export function journey({ target, found, lesson, retest, round = 1 }: JourneyInp
     // Right answers on repeated questions can't confirm a fix.
     verdict = "nearly";
     headline = found.focus === target ? `You got ${t} right, on questions you'd seen before.` : `You got ${f} and ${t} right, on questions you'd seen before.`;
-    note = "The demo reuses its questions, so this can't confirm the fix. With your own notes, Rootmap writes new questions every round.";
+    note = "The demo reuses its questions, so this can't confirm the fix. With your own notes, Backtrack writes new questions every round.";
   }
 
   return { verdict, headline, before, why: found.kind === "unsure" ? null : found.why[0] ?? null, practised, after, note, next };

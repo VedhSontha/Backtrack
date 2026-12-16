@@ -51,7 +51,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         }
         const r = await saveMaterial({ subjectId, filename: file.name, pages, storagePath });
         if (r.error) setError(r.error);
-        else if (r.truncated) setStatus(`${file.name} is long, so Rootmap used the first part of it.`);
+        else if (r.truncated) setStatus(`${file.name} is long, so Backtrack used the first part of it.`);
       } catch {
         setError(`Couldn't read ${file.name}. Is it a normal (not password-protected) PDF?`);
       }

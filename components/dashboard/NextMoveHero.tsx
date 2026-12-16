@@ -48,7 +48,7 @@ function copyFor(move: NextMove, name: (id: string) => string, mapId: string | n
       return {
         kicker: "Start at the top",
         title: name(move.nodeId),
-        line: "Answer a few questions on the hardest topic. Rootmap digs down until it finds what's actually missing.",
+        line: "Answer a few questions on the hardest topic. Backtrack digs down until it finds what's actually missing.",
         action: "Find my root cause",
         href: `/app/map/${mapId}/rootcause?node=${encodeURIComponent(move.nodeId)}`,
       };
@@ -64,7 +64,7 @@ function copyFor(move: NextMove, name: (id: string) => string, mapId: string | n
       return {
         kicker: "First step",
         title: "Drop in your notes",
-        line: "A PDF or pasted text. Rootmap builds a map of how the ideas connect, then finds the one you're missing.",
+        line: "A PDF or pasted text. Backtrack builds a map of how the ideas connect, then finds the one you're missing.",
         action: "Add a subject",
         href: "/app/subjects",
       };

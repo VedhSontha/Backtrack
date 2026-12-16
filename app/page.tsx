@@ -8,13 +8,13 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { TiltHeadline } from "@/components/landing/TiltHeadline";
 
 export const metadata: Metadata = {
-  title: "Rootmap: find the gap behind the gap",
-  description: "Drop in your notes. Rootmap builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
+  title: "Backtrack: find the gap behind the gap",
+  description: "Drop in your notes. Backtrack builds a 3D map of how the ideas connect, then finds the missing foundation behind the topic you're stuck on.",
 };
 
 
 const FAQ = [
-  { q: "Is it free?", a: "Yes. Rootmap runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
+  { q: "Is it free?", a: "Yes. Backtrack runs on free tiers (Google's Gemini AI, Supabase and Vercel). There is a daily limit on AI requests so it stays free for everyone." },
   { q: "What happens to my notes?", a: "Your PDF is stored in a private folder only your account can read. The text is sent to Google's Gemini AI to build the map and the questions. Don't upload anything with personal details." },
   { q: "Can the AI be wrong?", a: "Yes. Lessons cite the page of your notes they come from so you can check. The diagnosis questions are multiple choice, marked against a fixed answer key the moment you pick." },
   { q: "Do I need an account?", a: "No. Start as a guest; add an email later in Settings if you want to keep your work across devices." },
@@ -47,7 +47,7 @@ export default function Home() {
               </svg>
             </div>
             <p className="rise max-w-[26em] text-[clamp(17px,1.4vw,21px)] leading-relaxed text-ink-2 text-pretty" style={{ animationDelay: ".2s" }}>
-              Stuck on the chain rule? The real problem is often two steps underneath. Drop in your notes: Rootmap maps how the ideas connect, then finds the one missing foundation and walks you back up.
+              Stuck on the chain rule? The real problem is often two steps underneath. Drop in your notes: Backtrack maps how the ideas connect, then finds the one missing foundation and walks you back up.
             </p>
             <div className="rise flex flex-wrap justify-center lg:justify-start gap-3" style={{ animationDelay: ".35s" }}>
               <Link href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></Link>
@@ -63,7 +63,7 @@ export default function Home() {
       <section className="px-5 md:px-10 py-20 bg-paper" aria-labelledby="why-h">
         <div className="max-w-5xl mx-auto grid gap-10">
           <div className="max-w-2xl">
-            <p className="chip rotate-[-2deg]">Why Rootmap</p>
+            <p className="chip rotate-[-2deg]">Why Backtrack</p>
             <h2 id="why-h" className="mt-3 text-[clamp(32px,4.4vw,54px)] font-extrabold">Both wrong. For different reasons.</h2>
             <p className="mt-3 text-lg text-muted">Find the slope of the line through (1, 2) and (9, 8). The answer is 3/4. A mark scheme gives both students the same zero, but they need completely different help.</p>
           </div>
@@ -98,7 +98,7 @@ export default function Home() {
       <section className="px-5 md:px-10 py-20 bg-paper" aria-labelledby="honest-h">
         <div className="max-w-3xl mx-auto print-card p-8 rotate-[-0.6deg]">
           <h2 id="honest-h" className="text-[clamp(28px,3.4vw,40px)] font-extrabold">What happened when students tried it</h2>
-          <p className="mt-3 text-lg">Rootmap has a built-in pilot mode: students join anonymously with a code, take a short quiz, use Rootmap, then take a matched quiz with different questions. Every run is reported, including the ones where it didn&apos;t help.</p>
+          <p className="mt-3 text-lg">Backtrack has a built-in pilot mode: students join anonymously with a code, take a short quiz, use Backtrack, then take a matched quiz with different questions. Every run is reported, including the ones where it didn&apos;t help.</p>
           <p className="mt-3 text-muted">Quizzes are multiple choice and marked automatically, never by the AI.</p>
         </div>
       </section>
@@ -128,7 +128,7 @@ export default function Home() {
       </section>
 
       <footer className="bg-sand border-t border-line text-ink-2 px-5 md:px-10 py-8 text-sm flex flex-wrap gap-4 justify-between">
-        <p>Rootmap · built for Ryze Hacks 2026 (AI in Education). AI output can be wrong: check it against your notes.</p>
+        <p>Backtrack · built for Ryze Hacks 2026 (AI in Education). AI output can be wrong: check it against your notes.</p>
         <p>Powered by Google Gemini (free tier), Supabase and Vercel.</p>
       </footer>
     </main>

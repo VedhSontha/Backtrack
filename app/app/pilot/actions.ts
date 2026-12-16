@@ -15,7 +15,7 @@ import type { MapRow } from "@/lib/db/types";
 export async function createPilot(form: FormData): Promise<void> {
   const user = await requireUser("/app/pilot");
   const mapId = String(form.get("mapId") ?? "");
-  const title = String(form.get("title") ?? "").trim().slice(0, 80) || "Rootmap pilot";
+  const title = String(form.get("title") ?? "").trim().slice(0, 80) || "Backtrack pilot";
   // Participants get a copy of this subject's extracted notes: the organiser must confirm they may share them.
   if (form.get("shareOk") !== "on") throw new Error("Confirm you're allowed to share these notes first.");
   const supabase = await createServerSupabase();

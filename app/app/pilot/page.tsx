@@ -17,7 +17,7 @@ export default async function PilotsPage() {
   ]);
   return (
     <>
-      <PageHeader title="Pilot study" sub="Run a small, honest before/after test of Rootmap with a few students. Anonymous, with consent." />
+      <PageHeader title="Pilot study" sub="Run a small, honest before/after test of Backtrack with a few students. Anonymous, with consent." />
       <div className="px-5 md:px-10 pb-12 grid gap-6 max-w-4xl">
         {(pilots ?? []).length > 0 && (
           <ul className="card divide-y divide-line">
@@ -49,7 +49,7 @@ export default async function PilotsPage() {
                 <input name="title" className="field font-normal" placeholder="e.g. Straight lines and slope" maxLength={80} />
               </label>
               <p className="text-sm text-muted">
-                <strong className="text-ink">What participants get:</strong> each one gets a private copy of this map and of the text Rootmap extracted from this subject&apos;s notes, so their lessons can quote it. They never get your PDF files. Only use notes you&apos;re allowed to share with them.
+                <strong className="text-ink">What participants get:</strong> each one gets a private copy of this map and of the text Backtrack extracted from this subject&apos;s notes, so their lessons can quote it. They never get your PDF files. Only use notes you&apos;re allowed to share with them.
               </p>
               <label className="flex items-start gap-2 text-sm font-semibold">
                 <input type="checkbox" name="shareOk" required className="mt-1 size-4 accent-[var(--ink)]" />

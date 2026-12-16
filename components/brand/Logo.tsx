@@ -1,7 +1,7 @@
 type Props = { size?: number; className?: string; animate?: boolean; title?: string };
 
-/** Rootmap mark: a concept node with its prerequisites branching down like roots. */
-export function LogoMark({ size = 36, className, animate = false, title = "Rootmap" }: Props) {
+/** Backtrack mark: a concept node with its prerequisites branching down like roots. */
+export function LogoMark({ size = 36, className, animate = false, title = "Backtrack" }: Props) {
   return (
     <svg
       width={size}
@@ -30,7 +30,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-display font-extrabold tracking-[-0.04em] ${className ?? ""}`}>
       <LogoMark size={30} />
-      <span className="text-[1.35rem] leading-none">rootmap</span>
+      <span className="text-[1.35rem] leading-none">backtrack</span>
     </span>
   );
 }

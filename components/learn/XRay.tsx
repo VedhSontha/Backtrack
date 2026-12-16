@@ -88,7 +88,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} aria-label="Take a photo" />
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={pick} aria-label="Upload a photo" />
           </div>
-          <p className="text-xs text-muted">Photos are sent to Google&apos;s free Gemini AI to be read and aren&apos;t stored by Rootmap. Don&apos;t include names or faces.</p>
+          <p className="text-xs text-muted">Photos are sent to Google&apos;s free Gemini AI to be read and aren&apos;t stored by Backtrack. Don&apos;t include names or faces.</p>
         </div>
       </div>
 

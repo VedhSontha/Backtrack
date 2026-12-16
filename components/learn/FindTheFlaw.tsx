@@ -150,7 +150,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
                     ? "Let's go over the idea once more."
                     : step.feature === "retest"
                       ? `${nodeName} is fixed and will be checked again tomorrow. Now see if ${targetName ?? "the original topic"} makes sense.`
-                      : "It's now marked understood. Rootmap will check it again tomorrow so it sticks."
+                      : "It's now marked understood. Backtrack will check it again tomorrow so it sticks."
                 }
               />
             );

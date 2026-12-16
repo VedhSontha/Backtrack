@@ -168,7 +168,7 @@ export function MapView({
         ) : (
           <aside className="card p-5 content-start gap-2 hidden lg:grid">
             <h2 className="text-xl font-extrabold">Pick a concept</h2>
-            <p className="text-muted">Click any concept to see what it needs first, then let Rootmap find out why it isn&apos;t clicking.</p>
+            <p className="text-muted">Click any concept to see what it needs first, then let Backtrack find out why it isn&apos;t clicking.</p>
           </aside>
         )}
       </div>

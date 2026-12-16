@@ -29,7 +29,7 @@ export function TestEditor({ pilotId, a, b, names, locked }: { pilotId: string; 
   if (!ta.length)
     return (
       <div className="grid gap-3">
-        <p className="text-muted">Rootmap drafts two matched 6-question quizzes from your map (same ideas, different questions). You can edit both before opening.</p>
+        <p className="text-muted">Backtrack drafts two matched 6-question quizzes from your map (same ideas, different questions). You can edit both before opening.</p>
         <button className="btn btn-primary justify-self-start" disabled={pending} onClick={() => start(async () => { const r = await draftTests(pilotId); setMsg(r.error ?? null); })}>
           <Sparkles size={18} aria-hidden /> {pending ? "Drafting…" : "Draft quizzes"}
         </button>

@@ -186,7 +186,7 @@ export function RootCauseRunner({
             <li key={n.id}><button className="chip min-h-11 px-4" onClick={() => begin(n.id)}><span className="dot" style={{ background: `var(--m-${mastery[n.id] ?? "untested"})` }} aria-hidden /> {n.name}</button></li>
           ))}
         </ul>
-        <p className="text-sm text-muted">Rootmap asks a few quick questions, working down from this concept to what it builds on, until it finds where your understanding breaks.</p>
+        <p className="text-sm text-muted">Backtrack asks a few quick questions, working down from this concept to what it builds on, until it finds where your understanding breaks.</p>
       </div>
     );
   }
@@ -267,12 +267,12 @@ export function RootCauseRunner({
             ) : out?.kind === "slip" ? (
               <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
                 <h2 id="root-h" className="font-display text-[clamp(30px,4.4vw,48px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Most likely weak spot, not confirmed</span>{name(out.nodeId)}</h2>
-                <p className="mt-3 text-lg">You got one question on {name(out.nodeId)} wrong and the next one right, and everything Rootmap checked underneath it held up. That looks like a slip rather than a missing foundation. A short lesson is the quickest way to find out.</p>
+                <p className="mt-3 text-lg">You got one question on {name(out.nodeId)} wrong and the next one right, and everything Backtrack checked underneath it held up. That looks like a slip rather than a missing foundation. A short lesson is the quickest way to find out.</p>
               </section>
             ) : out?.kind === "unsure" ? (
               <section className="card p-6" aria-labelledby="root-h">
                 <h2 id="root-h" className="text-2xl font-extrabold">No gap found, but you weren&apos;t sure</h2>
-                <p className="mt-2">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Rootmap can confirm. Explaining it in your own words is a quick way to check.</p>
+                <p className="mt-2">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Backtrack can confirm. Explaining it in your own words is a quick way to check.</p>
               </section>
             ) : (
               <section className="card p-6" aria-labelledby="root-h">
@@ -382,7 +382,7 @@ export function RootCauseRunner({
       <div className="hidden lg:block">
         <div className="sticky top-6">
           {wide && <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={live} selectedId={step?.nodeId ?? state.root} highlight={state.done && path.length ? path : null} height={460} />}
-          <p className="mt-2 text-sm text-muted">Colours change as Rootmap learns where you are.</p>
+          <p className="mt-2 text-sm text-muted">Colours change as Backtrack learns where you are.</p>
         </div>
       </div>
     </div>

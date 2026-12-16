@@ -88,7 +88,7 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
       {error && <p role="alert" className="mt-2 text-[#8a2443] font-semibold">{error}</p>}
 
       {list.length === 0 ? (
-        <p className="mt-6 text-muted">No topics yet. Add them above, or build a map from your notes and Rootmap will suggest them.</p>
+        <p className="mt-6 text-muted">No topics yet. Add them above, or build a map from your notes and Backtrack will suggest them.</p>
       ) : (
         <ul className="mt-4 grid gap-2" aria-label="Topics">
           {list.map((t, i) => {

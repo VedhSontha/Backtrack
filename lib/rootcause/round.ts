@@ -6,7 +6,7 @@
 type Store = Pick<Storage, "getItem" | "setItem"> | null;
 
 const MAX_ROUND = 20; // the most the diagnostic route accepts
-const key = (mapId: string, nodeId: string) => `rootmap.round.${mapId}.${nodeId}`;
+const key = (mapId: string, nodeId: string) => `backtrack.round.${mapId}.${nodeId}`;
 
 export function diagRound(store: Store, mapId: string, nodeId: string): number {
   try {

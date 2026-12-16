@@ -35,7 +35,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col gap-6 bg-sand text-ink px-5 py-6 sticky top-0 h-dvh">
-        <Link href="/app" className="px-2" aria-label="Rootmap home">
+        <Link href="/app" className="px-2" aria-label="Backtrack home">
           <Wordmark />
         </Link>
         <nav aria-label={t("Main", "मुख्य")} className="flex flex-col gap-1">
@@ -74,7 +74,7 @@ export function AppShell({ children, userName }: { children: React.ReactNode; us
 
       {/* Mobile top bar */}
       <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-sand text-ink px-4 h-14">
-        <Link href="/app" aria-label="Rootmap home">
+        <Link href="/app" aria-label="Backtrack home">
           <Wordmark />
         </Link>
         <div className="flex items-center gap-1">

@@ -7,8 +7,8 @@ type LangCtx = { lang: Lang; setLang: (l: Lang) => void; t: (en: string, hi: str
 
 const Ctx = createContext<LangCtx>({ lang: "en", setLang: () => {}, t: (en) => en });
 
-const KEY = "rootmap.lang";
-const EVENT = "rootmap:lang";
+const KEY = "backtrack.lang";
+const EVENT = "backtrack:lang";
 
 function subscribe(cb: () => void) {
   window.addEventListener(EVENT, cb);

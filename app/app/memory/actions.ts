@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-/** Students can remove anything Rootmap remembers about them (RLS limits this to their own rows). */
+/** Students can remove anything Backtrack remembers about them (RLS limits this to their own rows). */
 export async function forgetMemory(id: string): Promise<void> {
   const supabase = await createServerSupabase();
   await supabase.from("memories").delete().eq("id", id);

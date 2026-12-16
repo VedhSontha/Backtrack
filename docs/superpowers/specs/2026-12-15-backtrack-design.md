@@ -1,15 +1,15 @@
-# Rootmap: design (v2, full platform)
+# Backtrack: design (v2, full platform)
 
 *Working name, easy to change.* Ryze Hacks 2026, main track: AI in Education. It also touches Accessible Education (bilingual, dyslexia mode) and Wellbeing & Productivity (planner).
 Deadline: **Fri 18 Dec, 1:15 PM IST** (Thu 17 Dec, 11:45 PM PST). Aim to submit by noon IST.
 
 ## Intent
 
-A study platform for students. You sign in, add your subjects, and drop in your study materials. Rootmap turns them into a 3D map of every concept, laid out by what you need to know first.
+A study platform for students. You sign in, add your subjects, and drop in your study materials. Backtrack turns them into a 3D map of every concept, laid out by what you need to know first.
 
-The map is the heart of the app. AI learning tools act on its topics, and a planner (subjects, topics, to-dos, an exam calendar) keeps track of your actual study life. Rootmap **remembers** you across sessions: what you've mastered, the mistakes you keep making, and when your exams are. Students can **share their study stacks** so a classmate starts with a ready-made map.
+The map is the heart of the app. AI learning tools act on its topics, and a planner (subjects, topics, to-dos, an exam calendar) keeps track of your actual study life. Backtrack **remembers** you across sessions: what you've mastered, the mistakes you keep making, and when your exams are. Students can **share their study stacks** so a classmate starts with a ready-made map.
 
-The why: study tools explain whatever topic you ask about. But students are often stuck because of a gap *below* that topic, in something they're supposed to know already, and nothing finds it. Rootmap works on the student's own syllabus and remembers their progress, so every session builds on the last one.
+The why: study tools explain whatever topic you ask about. But students are often stuck because of a gap *below* that topic, in something they're supposed to know already, and nothing finds it. Backtrack works on the student's own syllabus and remembers their progress, so every session builds on the last one.
 
 ## Goals
 
@@ -38,7 +38,7 @@ The why: study tools explain whatever topic you ask about. But students are ofte
 
 ### A. Loading screen
 - Shown on first load and while the app shell loads.
-- The Rootmap mark draws itself while concept dots drift into a small graph, then it dissolves into the page.
+- The Backtrack mark draws itself while concept dots drift into a small graph, then it dissolves into the page.
 - Under 1.5 s. It is skipped on repeat visits within the session and replaced by a fade under `prefers-reduced-motion`.
 
 ### B. Landing page (`/`)
@@ -62,7 +62,7 @@ The why: study tools explain whatever topic you ask about. But students are ofte
 - **Today's to-dos.**
 - **Subjects** with a progress ring each (topics done, plus map mastery).
 - **Continue where you left off**: the last map and last feature used.
-- **"Rootmap remembers"**: a strip with the 2–3 most relevant memory items, for example "You often mix up chain rule and product rule".
+- **"Backtrack remembers"**: a strip with the 2–3 most relevant memory items, for example "You often mix up chain rule and product rule".
 
 ### E. Subjects and topics (`/app/subjects`, `/app/subjects/[id]`)
 - Add a subject (name, colour, icon). Inside it:
@@ -91,7 +91,7 @@ The why: study tools explain whatever topic you ask about. But students are ofte
   - orbit, zoom and fly-to controls
   - search for a topic, then the camera flies to it
 - **Node colours** (`vedh-custom-ui` palette, never alarm-red): grey = not tested, green = understood, amber = shaky, terracotta = gap.
-- **Clicking a node** opens a side panel: summary, "from your notes, p. 12", mastery, linked topic status, what Rootmap remembers about this node, and the action buttons below.
+- **Clicking a node** opens a side panel: summary, "from your notes, p. 12", mastery, linked topic status, what Backtrack remembers about this node, and the action buttons below.
 - **2D fallback:** an accessible list view of the same map for screen readers, phones without WebGL, and reduced motion.
 
 ### H. AI features (run from a node, or from the top bar where noted)
@@ -109,14 +109,14 @@ The why: study tools explain whatever topic you ask about. But students are ofte
 Every feature writes its result to node mastery and to memory.
 
 ### I. Memory (`/app/memory`)
-- Rootmap keeps a **learner memory** per user:
+- Backtrack keeps a **learner memory** per user:
   - mastery history per node
   - misconceptions seen, with counts
   - strengths
   - preferences (explanation level, language)
   - a short log of sessions
 - **The AI reads it.** The 5–10 most relevant items are added to the AI prompts (Root Cause skips nodes you recently proved; Find the Flaw targets your known misconceptions; Teach-Back asks about your weak spots).
-- **The memory page** shows everything Rootmap remembers in plain words. Each item can be deleted, and "Forget everything" wipes it. This is good for trust, and judges like transparency.
+- **The memory page** shows everything Backtrack remembers in plain words. Each item can be deleted, and "Forget everything" wipes it. This is good for trust, and judges like transparency.
 
 ### J. Sharing study stacks (`/explore`, `/s/[slug]`)
 - **A stack** is one subject with its topic list, map (nodes, links, summaries) and optional exam type tag. It **never** includes the uploaded files or personal mastery.
@@ -168,7 +168,7 @@ Every feature writes its result to node mastery and to memory.
     - AI results are cached in the database: a map per material, and questions per node (reused for 24 h)
     - each user gets a daily AI action limit (50 for guests, 150 for accounts), with a friendly message when it runs out
     - the landing page demo map and the scripted demo run use saved JSON, with no AI calls
-    - on a rate-limit error, retry once with backoff, then show "Rootmap is busy, try again in a minute"
+    - on a rate-limit error, retry once with backoff, then show "Backtrack is busy, try again in a minute"
   - **Routes:** `/api/ai/map`, `questions`, `grade`, `lesson`, `flaw`, `teachback`, `xray`, `triage`, `plan`.
   - Each route loads the user's relevant memory and source text on the server.
 - **PDF text:** `pdfjs-dist` in the browser. Cap about 60 pages / 120k characters, with a warning if cut.
@@ -221,7 +221,7 @@ Starts Tue 15 Dec evening. Each block ends deployed and checked in the browser.
 
 ## v3 changes (agreed 15 Dec): learning engine first, pilot with 5 students
 
-The aim is evidence that Rootmap knows **why** a student is struggling, **what** to learn next, and **whether** they learned it. These rules override the sections above where they differ.
+The aim is evidence that Backtrack knows **why** a student is struggling, **what** to learn next, and **whether** they learned it. These rules override the sections above where they differ.
 
 ### Priority order
 1. Login, subjects, topics, basic planner
@@ -283,7 +283,7 @@ After any result, one **"Next step"** button carries the student forward:
 - **A participant joins with a pilot code**, as a guest; no names or emails are needed:
   1. **Consent screen**: "You're helping test a student hackathon project. No personal information is collected. You can stop at any time. If you're under 18, a parent or guardian should know you're taking part."
   2. **Pre-test** (set A)
-  3. **Rootmap session**: Root Cause on the topic where they scored lowest, then the lesson and Teach-Back
+  3. **Backtrack session**: Root Cause on the topic where they scored lowest, then the lesson and Teach-Back
   4. **Post-test** (set B)
   5. **Short feedback**: "Was the diagnosis right?" (yes / partly / no) plus an optional comment
 - **Participants are labelled P1–P5.** The map is copied into each participant's guest account, so every feature runs normally.

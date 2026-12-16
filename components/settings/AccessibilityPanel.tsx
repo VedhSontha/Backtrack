@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Accessibility } from "lucide-react";
 
 type Prefs = { font?: "dyslexia"; motion?: "reduce"; scale?: string };
-const KEY = "rootmap.prefs";
+const KEY = "backtrack.prefs";
 const SIZES = [
   { v: "1", label: "Standard" },
   { v: "1.12", label: "Large" },

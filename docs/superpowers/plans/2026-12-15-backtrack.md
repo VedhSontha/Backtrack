@@ -1,8 +1,8 @@
-# Rootmap Implementation Plan
+# Backtrack Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A study platform: sign in or use a guest account, add subjects and topics, plan exams and to-dos, drop materials to get a 3D concept map, and run AI learning features on it (Root Cause, Find the Flaw, Teach-Back, Mistake X-ray, Triage). Rootmap remembers each learner, and stacks can be shared.
+**Goal:** A study platform: sign in or use a guest account, add subjects and topics, plan exams and to-dos, drop materials to get a 3D concept map, and run AI learning features on it (Root Cause, Find the Flaw, Teach-Back, Mistake X-ray, Triage). Backtrack remembers each learner, and stacks can be shared.
 
 **Architecture:**
 - Next.js App Router app. Server routes call Claude with typed JSON output. Supabase provides auth (email/password + anonymous guest), Postgres with row-level security, and private file storage.
@@ -15,7 +15,7 @@
 - `react-force-graph-3d` + `three`, `@react-three/fiber` + `@react-three/drei`, `pdfjs-dist`, `date-fns`.
 - Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-15-rootmap-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-15-backtrack-design.md`
 
 ## Global Constraints
 
@@ -85,7 +85,7 @@
 
 **Interfaces:**
 - Produces:
-  - `t(en: string, hi: string): string` and the `useLang(): { lang: 'en'|'hi', setLang }` hook (stored in localStorage `rootmap.lang`)
+  - `t(en: string, hi: string): string` and the `useLang(): { lang: 'en'|'hi', setLang }` hook (stored in localStorage `backtrack.lang`)
   - `<AppShell>{children}</AppShell>`
   - CSS variables: `--forest --paper --sun --orange --ink --m-untested --m-green --m-amber --m-gap --swift`
 
@@ -94,11 +94,11 @@
   - Install the deps listed in Tech Stack, then `npx shadcn@latest init`.
 - [ ] **Step 2: Load the design skills** (`vedh-custom-ui`, `frontend-design`, `design-taste-frontend`). Port the tokens. Add the `--m-*` mastery colours from the house palette (green = leaf, amber = sun-dark, gap = terracotta, untested = stone).
 - [ ] **Step 3: Implement `LoadingScreen`.**
-  - The Rootmap mark draws itself (SVG `stroke-dashoffset`) while 7 dots drift into a small graph, then it fades out.
-  - At most 1.5 s, shown once per session (`sessionStorage.rootmap.seenIntro`).
+  - The Backtrack mark draws itself (SVG `stroke-dashoffset`) while 7 dots drift into a small graph, then it fades out.
+  - At most 1.5 s, shown once per session (`sessionStorage.backtrack.seenIntro`).
   - Under reduced motion it becomes a 200 ms fade.
 - [ ] **Step 4: Verify.** `npm run dev`, open `/` at 1440 and 375 px. The loading screen plays once and doesn't replay on refresh in the same tab; no console errors; `npm run lint` is clean.
-- [ ] **Step 5: Commit** `chore: scaffold rootmap with house design system and loading screen`.
+- [ ] **Step 5: Commit** `chore: scaffold backtrack with house design system and loading screen`.
 
 ### Task 2: Supabase schema, row-level security, auth (email + guest)
 
@@ -193,7 +193,7 @@
     - today's to-dos
     - subject rings
     - "Continue where you left off"
-    - an empty "Rootmap remembers" strip, filled in Task 10
+    - an empty "Backtrack remembers" strip, filled in Task 10
 - [ ] **Step 4: Run the tests (PASS) and verify in the browser.** An exam on 18 Dec shows "3 days" on the dashboard; a to-do ticked on the planner shows as done on the dashboard.
 - [ ] **Step 5: Commit** `feat: planner calendar, todos, exams and dashboard`.
 
@@ -400,7 +400,7 @@ root = among nodes with verdict partial|wrong whose every prerequisite is 'corre
   - A Publish toggle on the subject page opens `PublishDialog`.
   - The `/s/[slug]` page renders without login: read-only `Map3D`, topic list, author, copy count, and a **Copy to my library** button (sends logged-out visitors to `/login?next=`).
   - `/explore`: search, tag chips, sort.
-  - The seed script publishes 5 stacks from the demo PDFs under a "Rootmap Team" profile.
+  - The seed script publishes 5 stacks from the demo PDFs under a "Backtrack Team" profile.
 - [ ] **Step 4: Run the tests (PASS) and verify in the browser.**
   - In a private window (logged out), `/s/<slug>` loads.
   - Querying `subjects` with the anon key returns 0 rows.

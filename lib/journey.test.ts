@@ -143,7 +143,7 @@ describe("journey", () => {
     expect(j.headline).toBe("You got fractions and slope right, on questions you'd seen before.");
     expect(j.practised).toBe("Fractions: 2 of 2 checks right, on try 2 with the same checks.");
     expect(j.after).toEqual(["You solved a slope question you'd seen before, and you were sure."]);
-    expect(j.note).toBe("The demo reuses its questions, so this can't confirm the fix. With your own notes, Rootmap writes new questions every round.");
+    expect(j.note).toBe("The demo reuses its questions, so this can't confirm the fix. With your own notes, Backtrack writes new questions every round.");
     expect(j.next).toBeNull();
   });
 

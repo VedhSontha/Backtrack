@@ -21,7 +21,7 @@ export function PilotResults({ title, runs }: { title: string; runs: (RunLite & 
 
   function download() {
     const url = URL.createObjectURL(new Blob([toCSV(runs)], { type: "text/csv" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `rootmap-pilot-${title.replace(/\W+/g, "-").toLowerCase()}.csv` });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `backtrack-pilot-${title.replace(/\W+/g, "-").toLowerCase()}.csv` });
     a.click();
     URL.revokeObjectURL(url);
   }

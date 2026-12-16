@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Rootmap is almost entirely per-user and dynamic, so Cache Components (static-first) is left off.
+  // Backtrack is almost entirely per-user and dynamic, so Cache Components (static-first) is left off.
   turbopack: {
     rules: {
       "*.css": {

@@ -26,7 +26,7 @@ export function MasteredMoment({ nodeName, opens }: { nodeName: string; opens: s
         <p className="mt-2 text-muted text-lg">
           {shown.length
             ? `It was holding up ${opens.length === 1 ? opens[0] : `${opens.length} concepts`}. ${opens.length === 1 ? "That's" : "Those are"} open now.`
-            : "Rootmap will ask one quick question about it tomorrow, so it stays fixed."}
+            : "Backtrack will ask one quick question about it tomorrow, so it stays fixed."}
         </p>
       </div>
     </div>

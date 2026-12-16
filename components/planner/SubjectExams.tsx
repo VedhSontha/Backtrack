@@ -13,7 +13,7 @@ export function SubjectExams({ subjectId, events, subjectName = "" }: { subjectI
   return (
     <div>
       {events.length === 0 ? (
-        <p className="text-muted">No exams or quizzes yet. Add one and Rootmap will count down to it.</p>
+        <p className="text-muted">No exams or quizzes yet. Add one and Backtrack will count down to it.</p>
       ) : (
         <ul className="grid gap-2">
           {events.map((e) => (

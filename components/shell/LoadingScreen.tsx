@@ -16,7 +16,7 @@ export function LoadingScreen() {
     if (document.documentElement.dataset.intro === "seen") return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => {
-      sessionStorage.setItem("rootmap.seenIntro", "1");
+      sessionStorage.setItem("backtrack.seenIntro", "1");
       document.documentElement.dataset.intro = "seen";
       setGone(true);
     }, reduce ? 200 : 1450);
@@ -47,7 +47,7 @@ export function LoadingScreen() {
       </svg>
       <div className="intro-mark">
         <LogoMark size={88} animate />
-        <span className="intro-word">rootmap</span>
+        <span className="intro-word">backtrack</span>
       </div>
       <style>{`
         .intro { position: fixed; inset: 0; z-index: 90; background: var(--sand); color: var(--ink);

@@ -16,7 +16,7 @@ export function ForgetButton({ id, label }: { id: string; label: string }) {
 export function ForgetAll() {
   const [pending, start] = useTransition();
   return (
-    <button className="btn btn-ghost btn-sm" disabled={pending} onClick={() => { if (confirm("Forget everything Rootmap remembers about you? Your maps and progress stay.")) start(() => forgetAll()); }}>
+    <button className="btn btn-ghost btn-sm" disabled={pending} onClick={() => { if (confirm("Forget everything Backtrack remembers about you? Your maps and progress stay.")) start(() => forgetAll()); }}>
       {pending ? "Forgetting…" : "Forget everything"}
     </button>
   );

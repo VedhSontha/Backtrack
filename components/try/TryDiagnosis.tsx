@@ -60,7 +60,7 @@ const startFree = (
   <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card text-ink ring-1 ring-ink/10 p-4 sm:p-5">
     <div className="flex-1 min-w-52">
       <p className="font-display text-xl font-extrabold">Do this with your own notes</p>
-      <p className="text-sm text-muted mt-0.5">Upload a PDF and Rootmap builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
+      <p className="text-sm text-muted mt-0.5">Upload a PDF and Backtrack builds your map, then teaches the missing piece from your own pages. No sign-up needed.</p>
     </div>
     <Link href="/login" className="btn btn-primary">Start free <ArrowRight size={18} aria-hidden /></Link>
   </div>
@@ -85,7 +85,7 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
         <Steps at={1} />
         <p className="max-w-2xl text-muted">
           {repeat
-            ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, Rootmap writes a fresh one.`
+            ? `The ${name(found.focus)} lesson again, with the same two checks: the demo has one lesson per concept. With your own notes, Backtrack writes a fresh one.`
             : `A short lesson on ${name(found.focus)}, then two quick checks. With your own notes, the lesson is written from your pages and cites them.`}
         </p>
         <LessonView

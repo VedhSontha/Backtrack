@@ -1,6 +1,6 @@
-# Rootmap: find the gap behind the gap
+# Backtrack: find the gap behind the gap
 
-Rootmap turns a student's own notes into a 3D map of how the ideas connect. It then finds the **missing foundation** behind the topic they're stuck on and walks them back up through a short lesson, explaining it back, spotting mistakes, and spaced quick checks.
+Backtrack turns a student's own notes into a 3D map of how the ideas connect. It then finds the **missing foundation** behind the topic they're stuck on and walks them back up through a short lesson, explaining it back, spotting mistakes, and spaced quick checks.
 
 Built for Ryze Hacks 2026 (AI in Education track).
 
@@ -13,11 +13,11 @@ Built for Ryze Hacks 2026 (AI in Education track).
 | **Lesson** | A short lesson from the student's own notes (with page citations), a worked example and 3 checks. |
 | **Teach-Back** | Explain the concept to an AI "classmate" (typed or spoken via the Web Speech API) and get a report: what was right, what was skipped, what was wrong. |
 | **Find the Flaw** | A worked solution with 1–2 planted mistakes based on the student's own misconceptions. Answer keys stay on the server. |
-| **Mistake X-ray** | Photograph wrong working; Rootmap transcribes it, finds the first broken line, names the belief behind it and links to the concept underneath. |
+| **Mistake X-ray** | Photograph wrong working; Backtrack transcribes it, finds the first broken line, names the belief behind it and links to the concept underneath. |
 | **Quick checks** | Spaced retention checks 1, 3, 7 and 14 days after mastering a concept. A miss drops it back to amber. |
 | **Memory** | Remembers each student's recurring mix-ups and aims later questions at them. Students can see and delete everything. |
 | **Planner** | Subjects, topics with done/not-done, exam and quiz dates on a calendar, to-dos. |
-| **Pilot mode** | An honest before/after study: anonymous participants (P1, P2…) join with a code, consent, take quiz A, use Rootmap, take a matched quiz B and rate the diagnosis. Quizzes are marked automatically; every run is reported. |
+| **Pilot mode** | An honest before/after study: anonymous participants (P1, P2…) join with a code, consent, take quiz A, use Backtrack, take a matched quiz B and rate the diagnosis. Quizzes are marked automatically; every run is reported. |
 
 ## Run it locally
 

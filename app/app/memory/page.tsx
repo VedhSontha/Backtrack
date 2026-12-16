@@ -26,12 +26,12 @@ export default async function MemoryPage() {
 
   return (
     <>
-      <PageHeader title="Memory" sub="What Rootmap has learned about how you think. It uses this to aim questions at your real mix-ups. You can delete any of it." />
+      <PageHeader title="Memory" sub="What Backtrack has learned about how you think. It uses this to aim questions at your real mix-ups. You can delete any of it." />
       <div className="px-5 md:px-10 pb-12 grid gap-5 max-w-4xl">
         {rows.length === 0 ? (
           <div className="card p-8 grid place-items-center gap-3 text-center">
             <Brain size={32} aria-hidden />
-            <p className="font-semibold">Nothing yet. Run a Root Cause diagnosis and Rootmap will start remembering your mix-ups.</p>
+            <p className="font-semibold">Nothing yet. Run a Root Cause diagnosis and Backtrack will start remembering your mix-ups.</p>
           </div>
         ) : (
           <>
