@@ -10,6 +10,7 @@ import { attachLabel, makeLabel } from "./labels";
 import type { Mastery, MapLink, MapNode } from "@/lib/graph/types";
 import { MASTERY_COLOR } from "@/lib/mastery";
 import { chainOf } from "@/lib/graph/chain";
+import { chooseLayout, fitCamera, labelBox, levelSpreadForce, levelsOf } from "@/lib/graph/layout";
 
 export type Map3DHandle = { flyTo(id: string): void; pulse(id: string): void; fit(): void };
 
@@ -109,8 +110,15 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   // Measured before the graph is drawn: a guessed width would lay it out twice and fit the camera mid-change.
   const [width, setWidth] = useState<number | null>(null);
   const ready = width !== null;
-  // Lay the levels along the frame's long side, so the map fills it instead of standing as a thin column.
-  const across = (width ?? 0) > height * 1.15;
+  // Which way the levels run and how far apart concepts sit, planned around the room their labels need:
+  // a crowded map runs in rows so each level's labels sit side by side; a sparse one fills a wide frame.
+  const fontPx = (width ?? 0) >= 820 ? 14 : (width ?? 0) >= 640 ? 13 : 12; // matches the .map-label container sizes
+  const label = useMemo(() => labelBox(nodes.map((n) => n.name), fontPx), [nodes, fontPx]);
+  const shape = useMemo(() => levelsOf(nodes, links), [nodes, links]);
+  const layout = useMemo(() => chooseLayout({ ...shape, width: width ?? 800, height, label }), [shape, width, height, label]);
+  const across = layout.mode === "lr";
+  // The "where are the foundations" note sits in the frame's bottom-left corner; the fit keeps that strip clear.
+  const hintRoom = autoRotate ? 0 : 22;
 
   // Stable graph data: rebuilt only when the map itself (or its orientation) changes, so colours update in place.
   // Fresh nodes on a change of orientation, so no position pinned for the old one is left behind.
@@ -139,12 +147,26 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       // OutputPass last: tone mapping + sRGB conversion once, so the background keeps its true colour.
       composer.addPass(new OutputPass());
     }
-    g.d3Force("charge")?.strength?.(-260);
     const io = new IntersectionObserver(([e]) => (e.isIntersecting ? g.resumeAnimation() : g.pauseAnimation()));
     if (wrap.current) io.observe(wrap.current);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
+
+  // Keep concepts on the same level a label's room apart (rows: a label's width; columns: a label's height).
+  // A crowded map is held apart by that spacing, so its levels are also pulled to the middle and the push
+  // between concepts is softer and short-range: the strong, map-wide push spread it far wider than the frame,
+  // which shrank everything until the labels collided again.
+  useEffect(() => {
+    const g = fg.current;
+    if (!g || !ready) return;
+    const force = levelSpreadForce(across ? "y" : "x", across ? "x" : "y", layout.spread, 0.5, layout.crowded ? 0.06 : 0);
+    g.d3Force("levels", force as unknown as Parameters<typeof g.d3Force>[1]);
+    const charge = g.d3Force("charge") as unknown as { strength?: (v: number) => void; distanceMax?: (v: number) => void } | undefined;
+    charge?.strength?.(layout.crowded ? -90 : -260);
+    charge?.distanceMax?.(layout.crowded ? layout.levelGap * 2 : Infinity);
+    g.d3ReheatSimulation();
+  }, [ready, across, layout.spread, layout.crowded, layout.levelGap, data]);
 
   // Hovering a concept lights up its whole chain: what it builds on and what builds on it.
   const shown = useMemo(() => (hovered ? chainOf({ nodes, links }, hovered) : highlight?.length ? highlight : null), [hovered, highlight, nodes, links]);
@@ -167,6 +189,11 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     // Frame the map as soon as it is laid out, and again whenever its outline changes while it settles, until
     // someone moves it. (The library's "layout finished" event doesn't fire reliably, and timers miss slow devices.)
     let framed: string | null = null;
+    // A new frame size (a window resize, the side panel opening) re-frames the map, even after it was moved:
+    // keeping the old view in a different frame is what leaves a map off-centre with its edges cut off.
+    const size = `${width}x${height}`;
+    if (lastSize.current && lastSize.current !== size) touched.current = false;
+    lastSize.current = size;
     const frame = () => {
       if (touched.current) return;
       const ns = data.nodes.filter((n) => n.x !== undefined);
@@ -230,6 +257,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   // stop for good after the first press, handing control to the person.
   const spin = useRef<{ autoRotate: boolean; autoRotateSpeed: number } | null>(null);
   const touched = useRef(false);
+  const lastSize = useRef<string | null>(null);
   useEffect(() => {
     const g = fg.current;
     // Runs once the graph exists: it is only drawn after the frame has been measured.
@@ -269,8 +297,9 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
   }
 
   /**
-   * Frame the whole map. The library's own fit sizes the longest side against the shortest one, which leaves
-   * a tall map tiny in a phone frame; this fits height and width separately, with room for the labels.
+   * Frame the whole map with room for its labels. The library's own fit sizes the longest side against the
+   * shortest one (a tall map ends up tiny in a phone frame) and ignores the labels (names at the edges get cut
+   * off); this fits width and height separately, in pixels, with each label's real size.
    */
   function fitView(ms: number) {
     safely(() => {
@@ -280,20 +309,28 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
       const xs = ns.map((n) => n.x ?? 0), ys = ns.map((n) => n.y ?? 0), zs = ns.map((n) => n.z ?? 0);
       const mid = (a: number[]) => (Math.min(...a) + Math.max(...a)) / 2;
       const c = { x: mid(xs), y: mid(ys), z: mid(zs) };
-      // Labels hang below each node and spread sideways, so pad for them.
-      const halfH = (Math.max(...ys) - Math.min(...ys)) / 2 + 16;
-      const spread = autoRotate ? Math.max(...ns.map((n) => Math.hypot((n.x ?? 0) - c.x, (n.z ?? 0) - c.z))) : (Math.max(...xs) - Math.min(...xs)) / 2;
-      const halfW = spread + 30;
-      // A swaying map (about ±26°) brings its ends at most half its spread closer to the camera.
-      const depth = autoRotate ? spread * 0.5 : (Math.max(...zs) - Math.min(...zs)) / 2;
+      // A swaying map (about ±26°) shows its depth sideways, and brings its ends closer to the camera.
+      const spanX = autoRotate ? 2 * Math.max(...ns.map((n) => Math.hypot((n.x ?? 0) - c.x, (n.z ?? 0) - c.z))) : Math.max(...xs) - Math.min(...xs);
+      const spanZ = autoRotate ? spanX / 2 : Math.max(...zs) - Math.min(...zs);
+      // The largest label actually on the map (hidden ones still have a size), or the planned size before they render.
+      let lw = 0, lh = 0;
+      for (const vis of visuals.current.values()) {
+        lw = Math.max(lw, vis.label.element.offsetWidth);
+        lh = Math.max(lh, vis.label.element.offsetHeight);
+      }
       const cam = g.camera() as THREE.PerspectiveCamera;
-      const t = Math.tan((cam.fov * Math.PI) / 360);
-      // Fit into the part of the frame that isn't covered, then lower the view so the map sits in that part.
-      const inset = Math.min(insetBottom, height * 0.4);
-      const dist = Math.max(halfH / (t * (1 - inset / height)), halfW / (t * ((width ?? 800) / height))) * 1.04 + depth;
-      const shift = (inset * dist * t) / height;
-      const aim = { x: c.x, y: c.y - shift, z: c.z };
-      g.cameraPosition({ x: aim.x, y: aim.y, z: aim.z + dist }, aim, reducedMotion() ? 0 : ms);
+      const f = fitCamera({
+        spanX,
+        spanY: Math.max(...ys) - Math.min(...ys),
+        spanZ,
+        width: width ?? 800,
+        height,
+        label: lw && lh ? { w: lw, h: lh } : label,
+        fovDeg: cam.fov,
+        inset: insetBottom + hintRoom,
+      });
+      const aim = { x: c.x, y: c.y - f.shiftY, z: c.z };
+      g.cameraPosition({ x: aim.x, y: aim.y, z: aim.z + f.dist }, aim, reducedMotion() ? 0 : ms);
     });
   }
 
@@ -372,7 +409,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
         showNavInfo={false}
         extraRenderers={extraRenderers}
         dagMode={across ? "lr" : "bu"}
-        dagLevelDistance={across ? 46 : 40}
+        dagLevelDistance={layout.levelGap}
         warmupTicks={60}
         cooldownTicks={90}
         onEngineStop={() => !touched.current && fitView(500)}
@@ -396,6 +433,11 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
           else flyTo(n.id);
         }}
       />}
+      {ready && hintRoom > 0 && (
+        <p className="pointer-events-none absolute left-3 bottom-1.5 text-xs font-semibold text-[#b9ab9e]">
+          {across ? "← Foundations on the left" : "↓ Foundations at the bottom"}
+        </p>
+      )}
     </div>
   );
 }

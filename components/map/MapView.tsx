@@ -12,6 +12,7 @@ import { MapList } from "./MapList";
 import { NodePanel } from "./NodePanel";
 import { Legend } from "./Legend";
 import { Segmented } from "@/components/ui/Segmented";
+import { levelsOf, startsAsList } from "@/lib/graph/layout";
 
 function prefersList(): boolean {
   if (typeof window === "undefined") return false;
@@ -27,6 +28,12 @@ function prefersList(): boolean {
 }
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const NARROW = "(max-width: 639px)";
+const subscribeNarrow = (cb: () => void) => {
+  const mq = window.matchMedia(NARROW);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
 };
@@ -53,8 +60,10 @@ export function MapView({
   const router = useRouter();
   const handle = useRef<Map3DHandle>(null);
   const autoList = useSyncExternalStore(subscribe, prefersList, () => false);
+  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const crowded = useMemo(() => levelsOf(graph.nodes, graph.links).widest >= 4, [graph]);
   const [view, setView] = useState<"3d" | "list" | null>(null);
-  const mode = view ?? (autoList ? "list" : "3d");
+  const mode = view ?? (autoList || startsAsList({ crowded, narrow }) ? "list" : "3d");
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [after, setAfter] = useState(false);
@@ -166,12 +175,13 @@ export function MapView({
         {mode === "3d" && <button className="grid place-items-center size-11 rounded-full bg-paper-2" onClick={() => handle.current?.fit()} aria-label="Show the whole map"><Maximize2 size={18} aria-hidden /></button>}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      {/* The concept panel sits beside the map from 1280 px; below that it opens as a sheet, so the map keeps the full width. */}
+      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0">
           {mode === "3d" ? (
             <>
               <Map3D handleRef={handle} nodes={graph.nodes} links={graph.links} mastery={shownMastery} selectedId={selected} highlight={highlight} onSelect={select} />
-              <p className="mt-2 text-sm text-muted">Foundations on the left (at the bottom on a phone). Drag to turn, pinch or scroll to zoom, tap a concept to open it.</p>
+              <p className="mt-2 text-sm text-muted">Drag to turn, pinch or scroll to zoom, tap a concept to open it. The note in the corner shows where the foundations are.</p>
             </>
           ) : (
             <div className="card p-5">
@@ -183,7 +193,7 @@ export function MapView({
         {selected ? (
           <NodePanel mapId={mapId} graph={graph} nodeId={selected} mastery={shownMastery} note={panelNote} onSelect={select} onClose={() => setSelected(null)} />
         ) : (
-          <aside className="card p-5 content-start gap-2 hidden lg:grid">
+          <aside className="card p-5 content-start gap-2 hidden xl:grid">
             <h2 className="text-xl font-extrabold">Pick a concept</h2>
             <p className="text-muted">Click any concept to see what it needs first, then let Backtrack find out why it isn&apos;t clicking.</p>
           </aside>

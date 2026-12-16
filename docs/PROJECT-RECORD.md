@@ -69,7 +69,7 @@ This document has two parts.
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
 | Git branch | `build/backtrack` (all work is here; **no remote yet**, nothing has been pushed) |
 | Last commit | The rename to Backtrack (16 Dec 2026), after all review fixes in `45de17c` (sections 16.3 and 16.4). Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
-| Tests | **304 passing** across 30 test files (Vitest). Type-check and lint clean. Production build passes. |
+| Tests | **322 passing** across 31 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
 | Live status | **Connected 16 Dec 2026** (Supabase in Singapore, Gemini key accepted). Live and working: guest sign-in, email sign-up, dashboard, creating a subject, PDF upload and storage. Building a map works since the format fix (section 16.5): the user's 60-page embedded systems notes became a 29-concept map. **But `gemini-3.8-flash` is overloaded right now**: that build took 3.4 minutes, and test calls took 2–4 minutes or failed with 503 "high demand". The AI routes stop at 60 s on Vercel (`maxDuration`), so speed must be solved before deploying; the choice (another model through `GEMINI_MODEL`, a longer limit, or both) is the user's. |
 | Outside review score | **76 / 100**, then **84 / 100** on the second review. Later reviews gave findings without a new score; all code findings are fixed (sections 16.3, 16.4). See [section 16](#16-the-outside-review-and-what-we-fixed). |
@@ -593,7 +593,9 @@ Kept on purpose: the 800-weight extruded headline (it is the brand mark), and th
 
 ## 14. Testing and verification
 
-### 14.1 Unit tests: 304 passing in 30 files
+### 14.1 Unit tests: 322 passing in 31 files
+
+Added with the map layout fix (16 Dec): `lib/graph/layout.test.ts` (18: levels by the longest prerequisite chain; long names planned as two lines; crowded maps in rows, sparse ones keep their tuned spacing; spacing never below a label's size; one level's concepts pushed apart without changing levels, and pulled to the middle; the camera fit leaves room for labels and the covered strip; crowded maps open as a list on phones). Five mutations, all caught.
 
 Added with the Gemini format fix (16 Dec): `lib/ai/schema-fit.test.ts` (10: no limit reaches Gemini in any of the seven formats; the shape, choices and descriptions survive; limits are written into descriptions; over-long text is shortened at a word; over-long lists are cut except answer lists; fractional numbers are clamped but indexes are not; a too-big map passes after tidying) and 2 in `lib/ai/callJSON.test.ts` (the loose format is what gets sent; an over-long answer is shortened, not rejected). Seven mutations, all caught.
 
@@ -791,6 +793,27 @@ Not applied: search expand (no icon-only search), velocity tilt and rubber band 
 **First live run (same day).** With the user's keys: guest sign-in, email sign-up, subjects and PDF upload work against the real database. Building a map fails with a 502: Google answers `INVALID_ARGUMENT` "The specified schema produces a constraint that has too many states for serving", reproduced outside the app with a two-sentence note. The cause is the length and count limits in `MapSchema` (and the other AI schemas) being sent as Gemini's `responseJsonSchema`. **Fixed with the user's OK, same day** (they chose "Gemini fix first"). `lib/ai/schema-fit.ts`: `forGemini()` sends the same fields, types, required lists, choices and descriptions without any length, count or range limit (zod's ±2^53 range on every whole number included) and writes each real limit into the description in words; `fitToSchema()` then shortens over-long text at a word, cuts over-long lists except answer lists (`options`, `steps`, `lines`), and clamps fractional numbers (link strength) but never whole numbers (answer indexes stay wrong and fail the check). The strict zod check still runs on every answer. Model, prompts, temperature and key handling are unchanged.
 
 Checked against Google: the map, lesson, Find the Flaw and pilot quiz formats were accepted and their answers pass the full check; diagnosis, Teach-Back and X-ray got 503 "high demand" instead (no refusals). In the app, the user's 60-page embedded systems PDF built "ARM Cortex-M3 Embedded Systems Design" with 29 concepts, but `POST /api/ai/map` took **3.4 minutes**: the model is overloaded, and on Vercel the route would stop at 60 s. Next decision for the user: try a less busy model through `GEMINI_MODEL`, raise the time limit, or both.
+
+### 16.6 The map on real notes, and model timings (16 Dec)
+
+The user's 29-concept map (9 levels, up to 5 concepts on a level, names 26 characters on average) looked off-centre, cut off at the edges and messy. Causes, measured in the browser: at about 641×560 the levels ran left to right, so 9 levels sat about 70 px apart while each label needs about 170 px and half the labels hid; the camera fit allowed about 30 world units for labels, so names at the edges were cut off; resizing the frame after the map had been touched kept the old view; and from 1024 to 1279 px the side panel squeezed the map to 345 px.
+
+Fix: `lib/graph/layout.ts` (tested first). Crowded maps (4 or more concepts on a level) run in rows, each level's labels a label-width apart, levels pulled to the middle and a softer, short-range push. Sparse maps such as the calculus demo keep their tuned spacing. Labels wrap onto two lines instead of being cut. The fit uses the real label sizes and keeps a corner note clear ("↓ Foundations at the bottom" or "← Foundations on the left"). A frame resize re-frames the map. The concept panel is a sheet below 1280 px, and crowded maps open as the list on phones.
+
+Measured on the user's map: 1280 px centred, nothing cut off, 17 of 29 labels (before: 15, with names cut off); 1536 px 27 of 29; 1060 px the map is 701 px wide (was 345) with 18 labels; phones get the list. Calculus demo: 13 of 16 labels and nothing cut off (before: 15 of 16, one cut off). Landing hero checked.
+
+Model timings on the user's notes (one run each; Google reported high demand throughout):
+
+| Model | Map | One question pair |
+|---|---|---|
+| `gemini-3.8-flash` (current) | 193 s, 30 concepts | 27 s, both usable |
+| `gemini-3.7-flash` | 161 s, 29 concepts | 16 s, both usable |
+| `gemini-3.6-flash` | 40 s, 31 concepts | 68 s, both usable |
+| `gemini-3.5-flash` | 50 s, 34 concepts | 503 busy |
+| `gemini-3.5-flash-lite` | 503 busy | 503 busy |
+| `gemini-flash-latest`, `gemini-2.5-flash` | not available to the key (404) | |
+
+The model choice stays with the user (Gemini rule).
 
 ---
 
@@ -1028,7 +1051,7 @@ Read, in this order:
 |---|---|
 | Branch / last commit | `build/backtrack` / the rename to Backtrack, after the review fixes in `45de17c` (not pushed: no remote yet) |
 | Remote | **None yet** |
-| Tests | 304 / 304 passing |
+| Tests | 322 / 322 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
 | Database | **Applied** 16 Dec 2026 to the Supabase project (Singapore): 16 tables, all with row-level security; private `materials` bucket; `rls.sql` 12/12 PASS, no test users left behind |

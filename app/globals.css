@@ -204,7 +204,7 @@ dialog.sheet::backdrop { background: #170b1eb3; backdrop-filter: blur(3px); }
   @keyframes mm-draw { from { stroke-dashoffset: 1; } }
   @keyframes mm-light { from { fill: var(--m-untested); transform: scale(.7); } 60% { transform: scale(1.2); } }
 }
-@media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
+@media (prefers-reduced-motion: no-preference) and (max-width: 1279px) {
   .sheet-up { animation: sheet-up .38s var(--swift); }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 }
@@ -266,8 +266,10 @@ html[data-motion="reduce"] .hold-btn[data-holding] .hold-fill { transition-durat
 /* 3D map labels: HTML over the canvas, so they stay crisp and readable at any zoom and never blur in the glow.
    The 3D renderer sets their position (transform) and display every frame; style the rest only. */
 .map-label {
-  font: 650 12px/1.2 var(--body); color: #efe5d3; white-space: nowrap;
-  max-width: 13em; overflow: hidden; text-overflow: ellipsis; padding: 1px 4px;
+  font: 650 12px/1.2 var(--body); color: #efe5d3; text-align: center;
+  /* Long names wrap onto a second line instead of being cut short; the map plans room for two lines. */
+  width: max-content; max-width: 9.5em; padding: 1px 4px;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   text-shadow: 0 1px 2px #170b1ef2, 0 0 8px #1d1820;
   pointer-events: none; user-select: none; transition: opacity 200ms var(--swift), visibility 0s;
 }
@@ -276,7 +278,7 @@ html[data-motion="reduce"] .hold-btn[data-holding] .hold-fill { transition-durat
 /* Would overlap a more important label: hover or select the concept to see it. Once faded out it is hidden
    outright, so screen readers and contrast checks skip it too. */
 .map-label[data-clash="1"] { opacity: 0; visibility: hidden; transition: opacity 200ms var(--swift), visibility 0s 200ms; }
-.map-label[data-state="active"] { color: #ffffff; font-weight: 800; max-width: none; }
+.map-label[data-state="active"] { color: #ffffff; font-weight: 800; max-width: 14em; -webkit-line-clamp: 3; line-clamp: 3; }
 /* Sized to the map's own width (the map frame is the container), not the screen's. */
 @container (min-width: 640px) { .map-label { font-size: 13px; } }
 @container (min-width: 820px) { .map-label { font-size: 14px; } }

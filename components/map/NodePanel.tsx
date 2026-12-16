@@ -34,11 +34,11 @@ export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClo
 
   return (
     <aside
-      className="card sheet-up p-5 grid gap-4 content-start max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[62dvh] max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:rounded-t-[24px] max-lg:pt-2 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-14px_40px_#1a0b2240]"
+      className="card sheet-up p-5 grid gap-4 content-start max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:z-40 max-xl:max-h-[62dvh] max-xl:overflow-y-auto max-xl:rounded-b-none max-xl:rounded-t-[24px] max-xl:pt-2 max-xl:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-xl:shadow-[0_-14px_40px_#1a0b2240]"
       aria-labelledby="node-h"
     >
       <div
-        className="lg:hidden -mx-5 -mb-2 grid place-items-center h-7 touch-none cursor-grab"
+        className="xl:hidden -mx-5 -mb-2 grid place-items-center h-7 touch-none cursor-grab"
         onPointerDown={(e) => (dragFrom.current = e.clientY)}
         onPointerUp={(e) => {
           if (dragFrom.current !== null && e.clientY - dragFrom.current > 50) onClose();
