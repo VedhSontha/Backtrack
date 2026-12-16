@@ -85,4 +85,30 @@ describe("callJSON", () => {
     await callJSON({ ...base, cacheKey: "k2" });
     expect(f.usage.get("user-1")).toBe(1);
   });
+
+  // Breaks if the strict format goes back to Gemini, which refuses it ("too many states for serving").
+  it("sends Gemini the answer format without length, count or range limits", async () => {
+    let sent: unknown;
+    const f = makeDeps([{ text: '{"note":"ok","answer":3}' }]);
+    setAIDepsForTests({
+      ...f.deps,
+      generate: async (req) => {
+        sent = req.jsonSchema;
+        return { text: '{"note":"ok","answer":3}' };
+      },
+    });
+    await callJSON({ ...base, schema: z.object({ note: z.string().max(5), answer: z.number().int().max(10) }) });
+    const text = JSON.stringify(sent);
+    for (const k of ["maxLength", "maximum", "minimum"]) expect(text).not.toContain(`"${k}"`);
+    expect(text).toContain('"note"');
+  });
+
+  // Breaks if one over-long text throws away an otherwise good answer.
+  it("shortens an over-long text instead of rejecting the whole answer", async () => {
+    const f = makeDeps([{ text: '{"note":"a long sentence goes here"}' }]);
+    setAIDepsForTests(f.deps);
+    const out = await callJSON({ ...base, schema: z.object({ note: z.string().max(12) }) });
+    expect(out.note.length).toBeLessThanOrEqual(12);
+    expect(f.calls()).toBe(1);
+  });
 });

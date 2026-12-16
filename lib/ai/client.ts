@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fitToSchema, forGemini } from "./schema-fit";
 
 export type AIPart = { text: string } | { image: { base64: string; mediaType: string } };
 export type AIErrorCode = "blocked" | "invalid" | "busy" | "limit" | "api";
@@ -75,7 +76,9 @@ export async function callJSON<T>(opts: {
   const used = await d.store.bump(opts.userId);
   if (used > limitFor(await d.store.isGuest(opts.userId))) throw new AIError("limit");
 
-  const jsonSchema = z.toJSONSchema(opts.schema, { target: "draft-7" });
+  // Gemini gets the format without its limits (it refuses strict ones); the answer is tidied against the full format.
+  const fullSchema = z.toJSONSchema(opts.schema, { target: "draft-7" });
+  const jsonSchema = forGemini(fullSchema);
   let lastProblem: AIErrorCode = "invalid";
 
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -102,7 +105,7 @@ export async function callJSON<T>(opts: {
       lastProblem = "invalid";
       continue;
     }
-    const ok = opts.schema.safeParse(parsed);
+    const ok = opts.schema.safeParse(fitToSchema(parsed, fullSchema));
     if (!ok.success) {
       lastProblem = "invalid";
       continue;
