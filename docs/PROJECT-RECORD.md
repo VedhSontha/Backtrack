@@ -1001,7 +1001,7 @@ Read, in this order:
 | Tests | 280 / 280 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
-| Database | Migrations written, **not applied** |
+| Database | **Applied** 16 Dec 2026 to the Supabase project (Singapore): 16 tables, all with row-level security; private `materials` bucket; `rls.sql` 12/12 PASS, no test users left behind |
 | `.env.local` | Created blank from `.env.example` on 16 Dec (git ignores it); **the user is filling in the keys** (H4.1) |
 | Deployed | **No** |
 | Pilot | Built, **not run** |
