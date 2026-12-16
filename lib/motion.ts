@@ -1,4 +1,4 @@
-/** Small timing rules behind the interaction details (hold to confirm, sliding tabs, magnetic button, build progress). */
+/** Small timing rules behind the interaction details (hold to confirm, sliding tabs, magnetic button). */
 
 export type Hold = { start(): void; cancel(): void; readonly holding: boolean };
 
@@ -38,11 +38,4 @@ export function magnet(px: number, py: number, box: Box, max: number): { x: numb
   const x = clamp((px - (box.left + box.width / 2)) * 0.25);
   const y = clamp((py - (box.top + box.height / 2)) * 0.25);
   return { x: x || 0, y: y || 0 };
-}
-
-/** How full the build bar is: even steps, the last one creeping towards (never reaching) the end until the map is ready. */
-export function buildFill(step: number, total: number, done: boolean): number {
-  if (done) return 1;
-  if (step >= total - 1) return 0.92;
-  return (step + 1) / (total + 1);
 }

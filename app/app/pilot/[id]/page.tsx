@@ -11,6 +11,8 @@ import { PilotResults } from "@/components/pilot/PilotResults";
 import type { MapNode } from "@/lib/graph/types";
 
 export const metadata: Metadata = { title: "Pilot" };
+// draftTests is a Gemini server action invoked from this page.
+export const maxDuration = 300;
 
 export default async function PilotDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

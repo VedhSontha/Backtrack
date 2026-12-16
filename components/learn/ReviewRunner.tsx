@@ -1,27 +1,31 @@
 "use client";
 
+import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
+
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, Loader2, RotateCcw } from "lucide-react";
+import { CalendarCheck, RotateCcw } from "lucide-react";
 import type { MCQOut as MCQ } from "@/lib/ai/schemas";
 import { INTERVALS } from "@/lib/retention";
 import { submitReview } from "@/app/app/review/actions";
 import type { DueReview } from "@/lib/db/reviews";
 import { QuestionCard, type QuestionResult } from "./QuestionCard";
 
-async function fetchReview(r: DueReview): Promise<MCQ> {
-  const res = await fetch("/api/ai/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId: r.mapId, nodeId: r.nodeId, step: r.step }) });
+async function fetchReview(r: DueReview, report?: Report): Promise<MCQ> {
+  const res = await postAI("/api/ai/review", { mapId: r.mapId, nodeId: r.nodeId, step: r.step }, report);
   const body = await res.json();
   if (!res.ok) throw new Error(body.error ?? "Couldn't load the check.");
   return body.question;
 }
 
 /** Works through due retention checks one question at a time. Guessing counts as not remembered. */
-export function ReviewRunner({ due, load = fetchReview, persist = true }: { due: DueReview[]; load?: (r: DueReview) => Promise<MCQ>; persist?: boolean }) {
+export function ReviewRunner({ due, load = fetchReview, persist = true }: { due: DueReview[]; load?: (r: DueReview, report?: Report) => Promise<MCQ>; persist?: boolean }) {
   const { save, retry } = useSave();
   const [i, setI] = useState(0);
   const [question, setQuestion] = useState<MCQ | null>(null);
+  const [progress, setProgress] = useState<AIPhase>();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [results, setResults] = useState<{ name: string; ok: boolean; nextDays: number }[]>([]);
@@ -30,7 +34,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
   useEffect(() => {
     if (!current) return;
     let cancelled = false;
-    load(current)
+    load(current, (p) => { if (!cancelled) setProgress(p); })
       .then((q) => !cancelled && setQuestion(q))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Couldn't load the check."));
     return () => {
@@ -44,6 +48,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
     setResults((rs) => [...rs, { name: current.name, ok, nextDays }]);
     if (persist)
       save(() => submitReview({ mapId: current.mapId, nodeId: current.nodeId, ok, misconception: r.correct ? undefined : { tag: r.chosen.misconceptionTag, text: r.chosen.misconception } }));
+    setProgress(undefined);
     setQuestion(null);
     setI((x) => x + 1);
   }
@@ -76,12 +81,12 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
       {error ? (
         <div role="alert" className="card p-5 grid gap-3">
           <p className="font-semibold">{error}</p>
-          <button className="btn btn-soft btn-sm justify-self-start" onClick={() => { setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+          <button className="btn btn-soft btn-sm justify-self-start" onClick={() => { setProgress(undefined); setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
         </div>
       ) : question ? (
         <QuestionCard key={`${current.nodeId}:${i}`} label={`${current.name} · quick check`} question={question} onDone={onDone} />
       ) : (
-        <div className="card p-8 grid place-items-center gap-3" role="status"><Loader2 className="animate-spin" aria-hidden /><p className="font-semibold">Getting a question on {current.name}…</p></div>
+        <AIWait phase={progress} label={`Getting a question on ${current.name}…`} />
       )}
     </div>
   );

@@ -3,10 +3,10 @@ import { UserRound } from "lucide-react";
 
 export function GuestBanner() {
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-mint/40 border border-mint-dark/40 px-4 py-3">
-      <UserRound size={18} aria-hidden />
-      <p className="flex-1 min-w-52 font-semibold">You&apos;re using Backtrack as a guest. Add an email to keep your maps and progress.</p>
-      <Link href="/app/settings#account" className="btn btn-soft btn-sm bg-card">Save my work</Link>
+    <div className="mb-4 flex items-center gap-2 text-sm text-ink-2">
+      <UserRound size={16} className="shrink-0" aria-hidden />
+      <p className="flex-1 min-w-0 font-semibold">Guest session<span className="max-sm:hidden"> · Add an email to keep your maps and progress.</span></p>
+      <Link href="/app/settings#account" className="inline-flex items-center min-h-11 font-bold underline underline-offset-4">Save my work</Link>
     </div>
   );
 }

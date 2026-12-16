@@ -1,5 +1,7 @@
 "use client";
 
+import { AIWait } from "@/components/ui/AIWait";
+
 import { useState, useTransition } from "react";
 import { Sparkles } from "lucide-react";
 import type { PilotMCQ } from "@/lib/pilot";
@@ -33,6 +35,7 @@ export function TestEditor({ pilotId, a, b, names, locked }: { pilotId: string; 
         <button className="btn btn-primary justify-self-start" disabled={pending} onClick={() => start(async () => { const r = await draftTests(pilotId); setMsg(r.error ?? null); })}>
           <Sparkles size={18} aria-hidden /> {pending ? "Drafting…" : "Draft quizzes"}
         </button>
+        {pending && <AIWait compact label="Preparing the two quizzes…" />}
         {msg && <p role="alert" className="font-semibold text-[#8a2443]">{msg}</p>}
       </div>
     );

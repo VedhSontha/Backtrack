@@ -47,7 +47,7 @@ export function QuestionCard({
   }
 
   return (
-    <form onSubmit={submit} className="card p-5 sm:p-7 grid gap-5">
+    <form onSubmit={submit} className="card panel-enter p-5 sm:p-7 grid gap-5">
       {label && <p className="text-sm font-semibold text-muted">{label}</p>}
       <fieldset className="grid gap-2.5" disabled={submitted}>
         <legend className="font-display text-[clamp(20px,2.4vw,26px)] font-extrabold leading-tight mb-3 whitespace-pre-line">{question.prompt}</legend>

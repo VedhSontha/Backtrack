@@ -1,8 +1,11 @@
 "use client";
 
+import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
+
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
-import { Lightbulb, Loader2, RotateCcw } from "lucide-react";
+import { Lightbulb, RotateCcw } from "lucide-react";
 import type { LessonOut } from "@/lib/ai/schemas";
 import { nextStepAfter } from "@/lib/flow";
 import { summarizeChecks, type CheckSummary } from "@/lib/checks";
@@ -12,16 +15,17 @@ import { NextStepBar } from "./NextStepBar";
 
 type Lesson = LessonOut;
 
-async function fetchLesson(mapId: string, nodeId: string): Promise<Lesson> {
-  const res = await fetch("/api/ai/lesson", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId, nodeId }) });
+async function fetchLesson(mapId: string, nodeId: string, report?: Report): Promise<Lesson> {
+  const res = await postAI("/api/ai/lesson", { mapId, nodeId }, report);
   const body = await res.json();
   if (!res.ok) throw new Error(body.error ?? "Couldn't write the lesson.");
   return body;
 }
 
-export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string) => Promise<Lesson>; persist?: boolean; onComplete?: (checks: CheckSummary) => void }) {
+export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson, persist = true, onComplete }: { mapId: string; nodeId: string; nodeName: string; target?: string | null; load?: (mapId: string, nodeId: string, report?: Report) => Promise<Lesson>; persist?: boolean; onComplete?: (checks: CheckSummary) => void }) {
   const { save, retry } = useSave();
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [progress, setProgress] = useState<AIPhase>();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<"read" | "check" | "done">("read");
@@ -29,7 +33,7 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
 
   useEffect(() => {
     let cancelled = false;
-    load(mapId, nodeId)
+    load(mapId, nodeId, (p) => { if (!cancelled) setProgress(p); })
       .then((l) => !cancelled && setLesson(l))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Couldn't write the lesson."));
     return () => {
@@ -59,15 +63,12 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
     return (
       <div role="alert" className="card p-6 grid gap-3 max-w-2xl">
         <p className="font-semibold">{error}</p>
-        <button className="btn btn-soft justify-self-start" onClick={() => { setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+        <button className="btn btn-soft justify-self-start" onClick={() => { setProgress(undefined); setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
       </div>
     );
   if (!lesson)
     return (
-      <div className="card p-8 grid place-items-center gap-3 max-w-2xl" role="status">
-        <Loader2 className="animate-spin" aria-hidden />
-        <p className="font-semibold">Writing a lesson on {nodeName} from your notes…</p>
-      </div>
+      <AIWait phase={progress} label={`Writing a lesson on ${nodeName} from your notes…`} />
     );
 
   const sum = summarizeChecks(results);

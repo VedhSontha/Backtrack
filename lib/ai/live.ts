@@ -1,4 +1,5 @@
 import "server-only";
+import { setTimeout as delay } from "node:timers/promises";
 import { GoogleGenAI, FinishReason } from "@google/genai";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { AIDeps } from "./client";
@@ -14,7 +15,7 @@ export function liveDeps(): AIDeps {
 
   return {
     models: modelChain(process.env),
-    async generate({ model, system, parts, jsonSchema }) {
+    async generate({ model, system, parts, jsonSchema, signal, timeoutMs }) {
       let res;
       try {
         res = await ai!.models.generateContent({
@@ -26,6 +27,9 @@ export function liveDeps(): AIDeps {
             },
           ],
           config: {
+            abortSignal: signal,
+            // Only callJSON schedules retries. Otherwise one SDK request can consume the whole route.
+            httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } },
             systemInstruction: system,
             responseMimeType: "application/json",
             responseJsonSchema: jsonSchema,
@@ -60,6 +64,6 @@ export function liveDeps(): AIDeps {
         await admin.from("ai_cache").upsert({ key: k, value, expires_at: new Date(Date.now() + ttlHours * 3_600_000).toISOString() });
       },
     },
-    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    sleep: (ms, signal) => delay(ms, undefined, { signal }),
   };
 }

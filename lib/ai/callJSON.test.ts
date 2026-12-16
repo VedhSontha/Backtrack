@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { AIError, aiErrorResponse, callJSON, setAIDepsForTests, type AIDeps, type ModelReply } from "./client";
+import { AIError, aiBudget, aiErrorResponse, callJSON, setAIDepsForTests, type AIDeps, type ModelReply } from "./client";
+import { DiagnosticSchema } from "./schemas";
 
 const schema = z.object({ answer: z.number() });
 
@@ -61,6 +62,23 @@ const base = { userId: "user-1", schema, system: "s", parts: [{ text: "q" }] };
 
 describe("callJSON", () => {
   beforeEach(() => setAIDepsForTests(null));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("reports actual recovery and skips generation for validated cache hits", async () => {
+    const f = makeDeps([busy(), { text: "bad" }, good]);
+    setAIDepsForTests(f.deps);
+    const seen: string[] = [];
+    const opts = { ...base, cacheKey: "progress", report: (phase: string) => { seen.push(phase); } };
+    await callJSON(opts);
+    expect(seen).toEqual(["cache", "generating", "busy", "checking", "correcting", "checking"]);
+    seen.length = 0;
+    await callJSON(opts);
+    expect(seen).toEqual(["cache", "cached"]);
+    expect(f.calls()).toBe(3);
+  });
 
   it("retries once after invalid JSON", async () => {
     const f = makeDeps([{ text: "not json" }, { text: '{"answer": 4}' }]);
@@ -81,11 +99,15 @@ describe("callJSON", () => {
     expect(err.code).toBe("blocked");
   });
 
-  it("reports busy after two rate limits", async () => {
+  it("bounds temporary rate limit retries and applies exponential backoff with jitter", async () => {
     const f = makeDeps([rateLimited(), rateLimited()]);
+    const wait = vi.spyOn(f.deps, "sleep");
+    vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(0.5);
     setAIDepsForTests(f.deps);
     await expect(callJSON(base)).rejects.toMatchObject({ code: "busy" });
-    expect(f.calls()).toBe(2);
+    expect(f.calls()).toBe(3);
+    expect(wait.mock.calls.map(([ms]) => ms)).toEqual([500, 1500]);
+    expect(f.usage.get("user-1")).toBe(1);
   });
 
   it("stops a guest at 50 calls a day without calling the model", async () => {
@@ -165,7 +187,7 @@ describe("callJSON", () => {
     await expect(callJSON(base)).resolves.toEqual({ answer: 4 });
     const g = makeModelDeps({ a: [outOfQuota()], b: [gone()] });
     setAIDepsForTests(g.deps);
-    await expect(callJSON(base)).rejects.toMatchObject({ code: "quota" });
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "api" });
     const h = makeModelDeps({ a: [gone()], b: [gone()] });
     setAIDepsForTests(h.deps);
     await expect(callJSON(base)).rejects.toMatchObject({ code: "api" });
@@ -177,12 +199,151 @@ describe("callJSON", () => {
     expect(r.body.error).toMatch(/used up/i);
   });
 
-  // Breaks if one over-long text throws away an otherwise good answer.
-  it("shortens an over-long text instead of rejecting the whole answer", async () => {
-    const f = makeDeps([{ text: '{"note":"a long sentence goes here"}' }]);
+  it("regenerates oversized content with field-specific feedback without copying raw output", async () => {
+    const f = makeDeps([{ text: '{"note":"private student answer + 1"}' }, { text: '{"note":"x^2 + 1"}' }]);
+    const spy = vi.spyOn(f.deps, "generate");
     setAIDepsForTests(f.deps);
     const out = await callJSON({ ...base, schema: z.object({ note: z.string().max(12) }) });
-    expect(out.note.length).toBeLessThanOrEqual(12);
+    expect(out.note).toBe("x^2 + 1");
+    const retry = spy.mock.calls[1][0];
+    expect(retry.system).toContain("note:");
+    expect(retry.system).toContain("12");
+    expect(retry.system).not.toContain("private student");
+    expect(retry.parts).toEqual(base.parts);
+  });
+
+  it("replaces invalid cached questions and never saves a semantically bad response", async () => {
+    const option = (text: string, correct: boolean) => ({ text, correct, misconceptionTag: "", misconception: "" });
+    const main = { prompt: "1+2?", explanation: "Sum.", options: [option("3", true), option("2", false), option("4", false)] };
+    const valid = { main, followUp: { ...main, prompt: "5-2?" } };
+    const bad = { ...valid, main: { ...main, options: main.options.map((o) => ({ ...o, correct: false })) } };
+    const f = makeDeps([bad, valid].map((v) => ({ text: JSON.stringify(v) })));
+    await f.deps.store.cacheSet("diag", bad, 1);
+    const write = vi.spyOn(f.deps.store, "cacheSet");
+    const requests = vi.spyOn(f.deps, "generate");
+    setAIDepsForTests(f.deps);
+    const args = { ...base, schema: DiagnosticSchema, cacheKey: "diag" };
+    await expect(callJSON(args)).resolves.toEqual(valid);
+    await expect(callJSON(args)).resolves.toEqual(valid);
+    expect(f.calls()).toBe(2);
+    expect(requests.mock.calls[1][0].system).toContain("main.options: Mark exactly one");
+    expect(write).toHaveBeenCalledExactlyOnceWith("diag", valid, 168);
+  });
+
+  it("never caches a failed regeneration and passes correction instructions to a fallback", async () => {
+    const invalid = { text: "no JSON" };
+    const f = makeModelDeps({ a: [invalid], b: [invalid] });
+    const write = vi.spyOn(f.deps.store, "cacheSet");
+    const requests = vi.spyOn(f.deps, "generate");
+    setAIDepsForTests(f.deps);
+    await expect(callJSON({ ...base, cacheKey: "broken" })).rejects.toMatchObject({ code: "invalid" });
+    expect(f.asked).toEqual(["a", "a", "b", "b"]);
+    expect(requests.mock.calls[2][0].system).toContain("valid JSON");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("aborts a hanging model and falls back even if the transport ignores the abort", async () => {
+    vi.useFakeTimers();
+    const f = makeModelDeps({ a: [good], b: [good] });
+    const requests = vi.spyOn(f.deps, "generate").mockImplementationOnce(() => new Promise(() => {}));
+    setAIDepsForTests(f.deps);
+    const result = callJSON(base);
+    await vi.advanceTimersByTimeAsync(40_000);
+    await expect(result).resolves.toEqual({ answer: 4 });
+    expect(requests.mock.calls[0][0].signal.aborted).toBe(true);
+    expect(f.asked).toEqual(["b"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("never starts another model after the shared deadline expires", async () => {
+    vi.useFakeTimers();
+    const f = makeModelDeps({ a: [good], b: [good] });
+    const requests = vi.spyOn(f.deps, "generate").mockImplementationOnce(() => new Promise(() => {}));
+    setAIDepsForTests(f.deps);
+    const budget = aiBudget(undefined, true);
+    vi.advanceTimersByTime(269_000);
+    const result = expect(callJSON({ ...base, budget })).rejects.toMatchObject({ code: "busy" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await result;
+    expect(requests).toHaveBeenCalledOnce();
+    expect(requests.mock.calls[0][0].timeoutMs).toBe(1_000);
+  });
+
+  it("does not start backoff if the delay alone would exceed the remaining budget", async () => {
+    vi.useFakeTimers();
+    const f = makeDeps([busy(), good]);
+    const sleep = vi.spyOn(f.deps, "sleep");
+    setAIDepsForTests(f.deps);
+    const budget = { ...aiBudget(), deadline: Date.now() + 100 };
+    await expect(callJSON({ ...base, budget })).rejects.toMatchObject({ code: "busy" });
+    expect(sleep).not.toHaveBeenCalled();
     expect(f.calls()).toBe(1);
+  });
+
+  it("stops on blocked responses even when other models are available", async () => {
+    const f = makeModelDeps({ a: [{ text: undefined, blocked: true }], b: [good] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "blocked" });
+    expect(f.asked).toEqual(["a"]);
+  });
+
+  it("propagates cancellation to the model and never calls a fallback", async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const f = makeModelDeps({ a: [good], b: [good] });
+    const requests = vi.spyOn(f.deps, "generate").mockImplementationOnce(() => new Promise(() => {}));
+    setAIDepsForTests(f.deps);
+    const result = callJSON({ ...base, budget: aiBudget(controller.signal) });
+    await vi.advanceTimersByTimeAsync(1);
+    controller.abort();
+    await expect(result).rejects.toMatchObject({ code: "busy" });
+    expect(requests).toHaveBeenCalledOnce();
+    expect(requests.mock.calls[0][0].signal.aborted).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("backs off only temporary failures and never retries a spent or missing model", async () => {
+    const f = makeModelDeps({ a: [outOfQuota()], b: [busy(), good], c: [Object.assign(new Error(), { status: 404 })] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).resolves.toEqual({ answer: 4 });
+    expect(f.asked).toEqual(["a", "b", "c", "b"]);
+  });
+
+  it("prefers a responsive fallback after a timeout and restores normal order when it recovers", async () => {
+    vi.useFakeTimers();
+    const f = makeModelDeps({ a: [Object.assign(new Error(), { status: 504 }), good], b: [good] });
+    setAIDepsForTests(f.deps);
+    await callJSON(base);
+    await callJSON(base);
+    expect(f.asked).toEqual(["a", "b", "b"]);
+    vi.advanceTimersByTime(300_000);
+    await callJSON(base);
+    expect(f.asked.at(-1)).toBe("a");
+  });
+
+  it("keeps a cooling model available if the alternatives fail", async () => {
+    const f = makeModelDeps({ a: [busy(), good], b: [good, outOfQuota()] });
+    setAIDepsForTests(f.deps);
+    await callJSON(base);
+    await callJSON(base);
+    expect(f.asked).toEqual(["a", "b", "b", "a"]);
+  });
+
+  it("prioritises a brief 503 over a timed-out model during retries", async () => {
+    const f = makeModelDeps({ slow: [Object.assign(new Error(), { status: 504 })], busy: [busy(), good] });
+    setAIDepsForTests(f.deps);
+    await callJSON(base);
+    expect(f.asked).toEqual(["slow", "busy", "busy"]);
+  });
+
+  it("does not spend quota or retry while all models are on cooldown", async () => {
+    vi.useFakeTimers();
+    const f = makeModelDeps({ a: [outOfQuota(), good] });
+    setAIDepsForTests(f.deps);
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "quota" });
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "quota" });
+    expect(f.asked).toEqual(["a"]);
+    vi.advanceTimersByTime(3_600_000);
+    await expect(callJSON(base)).resolves.toEqual({ answer: 4 });
   });
 });

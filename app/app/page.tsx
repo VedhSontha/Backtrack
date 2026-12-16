@@ -5,15 +5,13 @@ import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isoDaysAgo, nextExams } from "@/lib/planner";
 import { subjectProgress } from "@/lib/progress";
-import type { EventRow, TodoRow } from "@/lib/db/types";
+import type { EventRow, TodoRow, MapRow, MasteryRow } from "@/lib/db/types";
 import { Countdown, LocalDay } from "@/components/planner/Countdown";
 import { SubjectIcon } from "@/components/subjects/SubjectIcon";
 import { TodayTodos } from "@/components/dashboard/TodayTodos";
 import { GuestBanner } from "@/components/dashboard/GuestBanner";
-import { ReviewsDue } from "@/components/dashboard/ReviewsDue";
 import { loadDueReviews } from "@/lib/db/reviews";
-import { loadMap } from "@/lib/db/maps";
-import { nextMove } from "@/lib/focus";
+import { studyFocus } from "@/lib/focus";
 import { NextMoveHero, type HeroMap } from "@/components/dashboard/NextMoveHero";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -21,26 +19,33 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function Dashboard() {
   const user = await requireUser("/app");
   const supabase = await createServerSupabase();
-  const [{ data: subjects }, { data: events }, { data: todos }, due, { data: latest }] = await Promise.all([
-    supabase.from("subjects").select("id, name, color, icon, topics(status), maps(id)").order("created_at"),
+  const [{ data: subjects }, { data: events }, { data: todos }, due] = await Promise.all([
+    supabase.from("subjects").select("id, name, color, icon, topics(status), maps(id, created_at)").order("created_at"),
     supabase.from("events").select("id, subject_id, kind, title, starts_at").gte("starts_at", isoDaysAgo(1)).order("starts_at").limit(20),
     supabase.from("todos").select("id, title, due_date, subject_id, topic_id, done, created_at").eq("done", false).order("due_date", { nullsFirst: false }).limit(8),
     loadDueReviews(),
-    supabase.from("maps").select("id").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const subs = subjects ?? [];
   const exams = nextExams((events ?? []) as EventRow[], new Date(), 3);
   const next = exams[0];
-  const loaded = latest ? await loadMap(latest.id) : null;
-  const heroMap: HeroMap | null = loaded
-    ? {
-        id: loaded.map.id,
-        title: loaded.map.title,
-        subjectName: subs.find((x) => x.id === loaded.map.subject_id)?.name ?? "",
-        graph: { nodes: loaded.map.nodes, links: loaded.map.links },
-        mastery: loaded.mastery,
-      }
-    : null;
+  const ids = subs.flatMap((s) => [...s.maps].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 1).map((m) => m.id));
+  const { data: current, error } = ids.length
+    ? await supabase.from("maps").select("id, subject_id, title, nodes, links, mastery(node_id, state, review_due)").in("id", ids).order("created_at", { ascending: false })
+    : { data: [], error: null };
+  if (error) throw error;
+  type Current = Pick<MapRow, "id" | "subject_id" | "title" | "nodes" | "links"> & {
+    mastery: (Pick<MasteryRow, "node_id" | "state"> & { review_due: string | null })[];
+  };
+  const maps = (current ?? []) as Current[];
+  const { map, move } = studyFocus<HeroMap>(maps.map((m) => ({
+    id: m.id, title: m.title, subjectName: subs.find((s) => s.id === m.subject_id)?.name ?? "",
+    graph: { nodes: m.nodes, links: m.links },
+    mastery: Object.fromEntries(m.mastery.map((r) => [r.node_id, r.state])),
+  })));
+  const upcoming = maps.flatMap((m) => m.mastery.flatMap((r) => {
+    const name = m.nodes.find((n) => n.id === r.node_id)?.name;
+    return r.review_due && name ? [{ name, iso: r.review_due }] : [];
+  })).sort((a, b) => Date.parse(a.iso) - Date.parse(b.iso))[0];
 
   return (
     <>
@@ -49,10 +54,9 @@ export default async function Dashboard() {
           <GuestBanner />
         </div>
       )}
-      <NextMoveHero map={heroMap} move={nextMove(heroMap?.graph ?? null, heroMap?.mastery ?? {})} />
+      <NextMoveHero map={map} move={move} due={due.map((r) => r.name)} upcoming={upcoming} subject={subs.at(-1)?.id} />
 
       <div className="px-5 md:px-10 pb-12">
-        <ReviewsDue due={due} />
 
         <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <section aria-labelledby="subj-h">
@@ -61,7 +65,7 @@ export default async function Dashboard() {
               <Link href="/app/subjects" className="text-sm font-bold underline underline-offset-4 min-h-11 inline-flex items-center">Manage</Link>
             </div>
             {subs.length === 0 ? (
-              <p className="mt-4 border-t border-line pt-4 text-muted">Nothing here until you add a subject. Your notes become a map you can explore.</p>
+              <p className="mt-4 border-t border-line pt-4 text-muted">Start with one class and a chapter you find difficult. Your maps and topic checklists will appear here.</p>
             ) : (
               <ul className="mt-3 border-t border-line divide-y divide-line">
                 {subs.map((s) => {
@@ -76,7 +80,7 @@ export default async function Dashboard() {
                           <span className="block text-sm text-muted">{p.total ? `${p.done} of ${p.total} topics done` : "No topics yet"}{hasMap ? " · has a map" : ""}</span>
                         </span>
                         <span className="hidden sm:block w-28 h-1.5 rounded-full bg-paper-2 overflow-hidden" aria-hidden>
-                          <span className="block h-full rounded-full" style={{ width: `${p.pct}%`, background: s.color }} />
+                          <span className="progress-enter block h-full rounded-full" style={{ width: `${p.pct}%`, background: s.color }} />
                         </span>
                         <ArrowRight size={18} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </Link>

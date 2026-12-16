@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
-import { AIError, callJSON } from "@/lib/ai/client";
-import { PilotTestsSchema } from "@/lib/ai/schemas";
+import { aiBudget, AIError, callJSON } from "@/lib/ai/client";
+import { pilotForConcepts } from "@/lib/ai/schemas";
 import { PILOT_TESTS_SYSTEM, pilotUserText } from "@/lib/ai/prompts/pilot";
 import { depths } from "@/lib/graph/dag";
 import { pilotCode, shuffleQuiz, type PilotMCQ } from "@/lib/pilot";
@@ -34,6 +34,7 @@ export async function createPilot(form: FormData): Promise<void> {
 
 /** Drafts two matched 6-question tests from the map. The organiser reviews and edits them before opening. */
 export async function draftTests(pilotId: string): Promise<{ error?: string }> {
+  const budget = aiBudget(undefined, true);
   const user = await requireUser("/app/pilot");
   const supabase = await createServerSupabase();
   const { data: pilot } = await supabase.from("pilots").select("id, map_id, title, status").eq("id", pilotId).maybeSingle();
@@ -46,14 +47,13 @@ export async function draftTests(pilotId: string): Promise<{ error?: string }> {
   const notes = (mats ?? []).map((x) => x.text).join("\n\n").slice(0, 20000);
   try {
     const out = await callJSON({
+      budget,
       userId: user.id,
-      schema: PilotTestsSchema,
+      schema: pilotForConcepts(new Set(m.nodes.map((n) => n.id))),
       system: PILOT_TESTS_SYSTEM,
       parts: [{ text: pilotUserText(pilot.title, m.nodes.map((n) => ({ ...n, depth: d[n.id] ?? 0 })), notes) }],
     });
-    const ids = new Set(m.nodes.map((n) => n.id));
-    const pairs = out.pairs.filter((p) => ids.has(p.nodeId));
-    if (pairs.length < 4) throw new AIError("invalid");
+    const pairs = out.pairs;
     // Spread the right answers over A–D: a draft often puts them first, and participants would spot it.
     const test_a: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a })), `${pilotId}:a`);
     const test_b: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b })), `${pilotId}:b`);

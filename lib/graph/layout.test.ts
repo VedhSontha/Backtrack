@@ -33,6 +33,12 @@ describe("chooseLayout", () => {
   const long = labelBox(["Memory-Mapped vs Isolated I/O", "ARM Cortex-M3 Architecture"], 13);
   const short = labelBox(demoGraph.nodes.map((n) => n.name), 13);
 
+  it("uses spare vertical space on tall screens and in widescreen fullscreen", () => {
+    const plan = (width: number, height: number) => chooseLayout({ levels: 9, widest: 5, width, height, label: long });
+    expect(plan(360, 680).levelGap).toBeGreaterThan(plan(780, 560).levelGap);
+    expect(plan(1520, 780).spread).toBeGreaterThan(plan(1520, 340).spread);
+  });
+
   // Breaks if a deep, crowded map is laid out as side-by-side columns its labels can't fit in (the user's mess).
   it("puts a crowded map's levels in rows, so each level's labels sit side by side", () => {
     expect(chooseLayout({ levels: 9, widest: 5, width: 641, height: 560, label: long }).mode).toBe("bu");

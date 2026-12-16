@@ -1,7 +1,7 @@
 /**
  * Gemini refuses answer formats with many length, count and range limits ("too many states for serving"),
  * so it gets the same format without them; each limit is written into that field's description instead.
- * Its answer is then tidied against the full format before the usual strict check in callJSON.
+ * The original schema checks the unmodified answer, including answers from the cache.
  */
 
 type Json = Record<string, unknown>;
@@ -9,8 +9,6 @@ type Json = Record<string, unknown>;
 const LIMITS = new Set(["maxLength", "minLength", "maxItems", "minItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"]);
 /** zod gives every whole number a ±(2^53 − 1) range; that isn't a real limit, so it isn't written into descriptions. */
 const NO_LIMIT = Number.MAX_SAFE_INTEGER;
-/** Lists that hold answers or positions. Cutting them could drop the right option, the planted mistake or the broken line, so they are only ever checked. */
-const NEVER_CUT = new Set(["options", "steps", "lines"]);
 
 const isObj = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -42,40 +40,4 @@ export function forGemini(schema: unknown): unknown {
   const words = limitInWords(schema);
   if (words) out.description = typeof schema.description === "string" ? `${schema.description} (${words})` : `(${words})`;
   return out;
-}
-
-/** Shortens text that is over its limit at a word, ending with an ellipsis. */
-function clip(s: string, max: number): string {
-  if (s.length <= max) return s;
-  if (max < 2) return s.slice(0, max);
-  const cut = s.slice(0, max - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space >= max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
-
-/**
- * Tidies a model answer against the full format: over-long text is shortened, over-long lists are cut (except
- * answer lists), and fractional numbers are clamped into range. Whole numbers (indexes, pages) are left as they
- * are, so a wrong index still fails the strict check instead of quietly pointing at another answer.
- */
-export function fitToSchema(value: unknown, schema: unknown, key?: string): unknown {
-  if (!isObj(schema)) return value;
-  if (typeof value === "string") return typeof schema.maxLength === "number" ? clip(value, schema.maxLength) : value;
-  if (typeof value === "number") {
-    if (schema.type !== "number") return value;
-    let v = value;
-    if (typeof schema.minimum === "number") v = Math.max(schema.minimum, v);
-    if (typeof schema.maximum === "number") v = Math.min(schema.maximum, v);
-    return v;
-  }
-  if (Array.isArray(value)) {
-    const items = value.map((x) => fitToSchema(x, schema.items));
-    const max = schema.maxItems;
-    return typeof max === "number" && items.length > max && !(key && NEVER_CUT.has(key)) ? items.slice(0, max) : items;
-  }
-  if (isObj(value) && isObj(schema.properties)) {
-    const props = schema.properties;
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k in props ? fitToSchema(v, props[k], k) : v]));
-  }
-  return value;
 }

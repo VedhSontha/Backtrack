@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { calc } from "@/lib/graph/fixtures";
-import { masteryCounts, nextMove } from "./focus";
+import { masteryCounts, nextMove, studyFocus } from "./focus";
+
+describe("studyFocus", () => {
+  it("prioritises an established gap in a different subject over a new upload", () => {
+    const maps = [{ graph: calc, mastery: {} }, { graph: calc, mastery: { slope: "gap" } }] as const;
+    expect(studyFocus([...maps]).map).toBe(maps[1]);
+    expect(studyFocus([])).toEqual({ map: null, move: { kind: "upload" } });
+  });
+
+  it("favours the gap that opens more concepts and keeps the newest map for ties", () => {
+    const least = { graph: calc, mastery: { chainRule: "gap" as const } };
+    const most = { graph: calc, mastery: { slope: "gap" as const, algebra: "green" as const } };
+    expect(studyFocus([least, most, { ...most }]).map).toBe(most);
+  });
+});
 
 describe("nextMove", () => {
   it("teaches the most foundational gap first", () => {

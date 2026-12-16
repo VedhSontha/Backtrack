@@ -1,19 +1,21 @@
+import { progressResponse } from "@/lib/ai/progress";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
-import { aiErrorResponse, callJSON } from "@/lib/ai/client";
-import { XraySchema } from "@/lib/ai/schemas";
+import { aiBudget, aiErrorResponse, callJSON } from "@/lib/ai/client";
+import { xrayForConcepts } from "@/lib/ai/schemas";
 import { XRAY_SYSTEM, xrayUserText } from "@/lib/ai/prompts/xray";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { MapNode } from "@/lib/graph/types";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 const Body = z.object({
   mapId: z.uuid().nullable(),
   image: z.object({ base64: z.string().max(12_000_000), mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]) }),
 });
 
 export async function POST(req: Request) {
+  const budget = aiBudget(req.signal);
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -26,18 +28,20 @@ export async function POST(req: Request) {
     concepts = ((data?.nodes ?? []) as MapNode[]).map((n) => ({ id: n.id, name: n.name }));
   }
 
-  try {
-    const out = await callJSON({
-      userId: user.id,
-      schema: XraySchema,
-      system: XRAY_SYSTEM,
-      parts: [{ image: parsed.data.image }, { text: xrayUserText(concepts) }],
-    });
-    const nodeId = concepts.some((c) => c.id === out.nodeId) ? out.nodeId : "";
-    const brokenLine = out.brokenLine >= 0 && out.brokenLine < out.lines.length ? out.brokenLine : -1;
-    return NextResponse.json({ ...out, nodeId, brokenLine, nodeName: concepts.find((c) => c.id === nodeId)?.name ?? null });
-  } catch (e) {
-    const { body, status } = aiErrorResponse(e);
-    return NextResponse.json(body, { status });
-  }
+  return progressResponse(req, async (report) => {
+    try {
+      const out = await callJSON({
+        budget,
+        report,
+        userId: user.id,
+        schema: xrayForConcepts(new Set(concepts.map((c) => c.id))),
+        system: XRAY_SYSTEM,
+        parts: [{ image: parsed.data.image }, { text: xrayUserText(concepts) }],
+      });
+      return NextResponse.json({ ...out, nodeName: concepts.find((c) => c.id === out.nodeId)?.name ?? null });
+    } catch (e) {
+      const { body, status } = aiErrorResponse(e);
+      return NextResponse.json(body, { status });
+    }
+  });
 }

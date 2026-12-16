@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildFill, createHold, glideTimings, magnet } from "./motion";
+import { createHold, glideTimings, magnet } from "./motion";
 
 describe("createHold (hold to confirm)", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -96,19 +96,5 @@ describe("magnet (magnetic button)", () => {
     const m = magnet(300, 148, rect, 6);
     expect(Math.abs(m.x)).toBeLessThanOrEqual(6);
     expect(Math.abs(m.y)).toBeLessThanOrEqual(6);
-  });
-});
-
-describe("buildFill (button that becomes the progress bar)", () => {
-  // Breaks if the bar looks finished while the map is still being built.
-  it("grows with each step but never reaches the end before the map is ready", () => {
-    const fills = [0, 1, 2, 3].map((s) => buildFill(s, 4, false));
-    for (let i = 1; i < fills.length; i++) expect(fills[i]).toBeGreaterThan(fills[i - 1]);
-    for (const f of fills) expect(f).toBeLessThan(1);
-    expect(fills[0]).toBeGreaterThan(0);
-  });
-
-  it("fills completely once the map is ready", () => {
-    expect(buildFill(3, 4, true)).toBe(1);
   });
 });

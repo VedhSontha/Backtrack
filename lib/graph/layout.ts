@@ -52,6 +52,14 @@ export type Layout = { mode: "lr" | "bu"; levelGap: number; spread: number; crow
 const MARGIN = 24;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Clip the anchor, never the text. Use the same adjusted bounds for collision checks. */
+export function placeLabel(x: number, y: number, w: number, h: number, width: number, height: number, inset: number) {
+  if (x < 0 || x > width || y < 0 || y > height || w > width - 12 || h > height - inset - 12) return null;
+  const left = clamp(x - w / 2, 6, width - w - 6);
+  const top = clamp(y, 6, height - inset - h - 6);
+  return { box: [left, top, left + w, top + h], dx: left - x + w / 2, dy: top - y };
+}
+
 /**
  * Which way the levels run. "lr": levels are columns, foundations on the left. "bu": levels are rows,
  * foundations at the bottom. A sparse map (at most 3 concepts on a level) runs along a landscape frame so it
@@ -69,9 +77,13 @@ export function chooseLayout({ levels, widest, width, height, label }: { levels:
   if (!crowded) return { mode: landscape ? "lr" : "bu", levelGap: landscape ? 46 : 40, spread: 0, crowded };
   const roomAcross = levels * colGap + 2 * MARGIN <= width;
   if (landscape && (!crowded || roomAcross)) {
-    return { mode: "lr", levelGap: clamp((width - 2 * MARGIN - label.w) / steps, crowded ? colGap : 46, colGap * 1.4), spread: rowGap, crowded };
+    const spread = clamp((height - 2 * MARGIN - label.h) / (widest - 1), rowGap, rowGap * 2.4);
+    return { mode: "lr", levelGap: clamp((width - 2 * MARGIN - label.w) / steps, colGap, colGap * 1.4), spread, crowded };
   }
-  return { mode: "bu", levelGap: clamp((height - 2 * MARGIN - label.h) / steps, rowGap, rowGap * 2), spread: colGap, crowded };
+  // Compensate for width-limited zoom on phones by increasing the distance between rows.
+  const fit = clamp((width - 2 * MARGIN - label.w) / ((widest - 1) * colGap), 0.25, 1);
+  const gap = (height - 2 * MARGIN - label.h - 22) / (steps * fit);
+  return { mode: "bu", levelGap: clamp(gap, rowGap, rowGap * 4.5), spread: colGap, crowded };
 }
 
 /** A crowded map can't show its labels side by side on a phone, so there it opens as the list (3D is one tap away). */

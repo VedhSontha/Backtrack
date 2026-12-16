@@ -1,5 +1,6 @@
 "use client";
 
+import { motionOK } from "@/components/ui/motion-client";
 import { useEffect, useRef } from "react";
 
 /** Extruded headline that leans gently toward the pointer (fine pointers only, motion allowed). */
@@ -12,6 +13,7 @@ export function TiltHeadline({ children }: { children: React.ReactNode }) {
     if (!ok.matches) return;
     let raf = 0;
     const onMove = (e: PointerEvent) => {
+      if (!motionOK()) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const x = e.clientX / window.innerWidth - 0.5;

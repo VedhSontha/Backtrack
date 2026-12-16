@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motionOK } from "@/components/ui/motion-client";
 import { LogoMark } from "@/components/brand/Logo";
 
 /**
@@ -14,12 +15,12 @@ export function LoadingScreen() {
   useEffect(() => {
     // Already seen this session: CSS (html[data-intro="seen"]) keeps it hidden; nothing to schedule.
     if (document.documentElement.dataset.intro === "seen") return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = !motionOK();
     const timer = window.setTimeout(() => {
       sessionStorage.setItem("backtrack.seenIntro", "1");
       document.documentElement.dataset.intro = "seen";
       setGone(true);
-    }, reduce ? 200 : 1450);
+    }, reduce ? 0 : 1450);
     return () => window.clearTimeout(timer);
   }, []);
 

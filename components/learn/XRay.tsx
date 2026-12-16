@@ -1,8 +1,11 @@
 "use client";
 
+import { postAI, type AIPhase } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
+
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useRef, useState } from "react";
-import { Camera, ImageUp, Loader2, RotateCcw, ScanSearch } from "lucide-react";
+import { Camera, ImageUp, RotateCcw, ScanSearch } from "lucide-react";
 import { imageProblem, prepareImage } from "@/lib/image";
 import { nextStepAfter } from "@/lib/flow";
 import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
@@ -19,6 +22,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
   const [mapId, setMapId] = useState(defaultMapId ?? maps[0]?.id ?? "");
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<AIPhase>();
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -27,11 +31,12 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
     setResult(null);
     const problem = imageProblem(file);
     if (problem) return setError(problem);
+    setProgress(undefined);
     setBusy(true);
     try {
       const image = await prepareImage(file);
       setPreview(`data:${image.mediaType};base64,${image.base64}`);
-      const res = await fetch("/api/ai/xray", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId: mapId || null, image }) });
+      const res = await postAI("/api/ai/xray", { mapId: mapId || null, image }, setProgress);
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Couldn't read that photo.");
       setResult(body);
@@ -93,7 +98,7 @@ export function XRay({ maps, defaultMapId }: { maps: MapOption[]; defaultMapId: 
       </div>
 
       <div className="grid gap-4 content-start" aria-live="polite">
-        {busy && <div className="card p-8 grid place-items-center gap-3" role="status"><Loader2 className="animate-spin" aria-hidden /><p className="font-semibold">Reading your working…</p></div>}
+        {busy && <AIWait phase={progress} label={`Reading your working…`} />}
         {error && (
           <div role="alert" className="card p-5 grid gap-3">
             <p className="font-semibold text-[#8a2443]">{error}</p>

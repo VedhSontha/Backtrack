@@ -19,7 +19,7 @@ export function MasteryStrip({ counts, tone = "light" }: { counts: Record<Master
         </span>
         <span>{counts.total} concepts</span>
       </figcaption>
-      <div className={`flex h-3 overflow-hidden rounded-full ${tone === "dark" ? "bg-ink/5" : "bg-paper-2"}`} role="img" aria-label={ORDER.map((o) => `${counts[o.key]} ${o.label}`).join(", ")}>
+      <div className={`progress-enter flex h-3 overflow-hidden rounded-full ${tone === "dark" ? "bg-ink/5" : "bg-paper-2"}`} role="img" aria-label={ORDER.map((o) => `${counts[o.key]} ${o.label}`).join(", ")}>
         {ORDER.map((o) =>
           counts[o.key] ? <span key={o.key} className="h-full transition-[flex-grow] duration-700 ease-swift" style={{ flexGrow: counts[o.key], background: `var(--m-${o.key})` }} /> : null,
         )}

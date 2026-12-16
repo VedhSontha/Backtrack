@@ -41,3 +41,19 @@ export function masteryCounts(graph: Graph, mastery: Record<string, Mastery>) {
   for (const n of graph.nodes) c[mastery[n.id] ?? "untested"]++;
   return c;
 }
+
+/** Compare the current map for each subject, newest first for ties. */
+export function studyFocus<T extends { graph: Graph; mastery: Record<string, Mastery> }>(maps: T[]) {
+  const rank = { lesson: 4, teachback: 3, diagnose: 2, done: 1, upload: 0 };
+  let map: T | null = null;
+  let move: NextMove = { kind: "upload" };
+  for (const candidate of maps) {
+    const next = nextMove(candidate.graph, candidate.mastery);
+    if (rank[next.kind] > rank[move.kind] ||
+      (next.kind === "lesson" && move.kind === "lesson" && next.unlocks > move.unlocks)) {
+      map = candidate;
+      move = next;
+    }
+  }
+  return { map, move };
+}

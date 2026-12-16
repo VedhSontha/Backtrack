@@ -10,8 +10,10 @@ import { retestDiagnostic, sampleDiagnostic, sampleLesson } from "@/lib/demo/try
 import type { CheckSummary } from "@/lib/checks";
 import { journey, type JourneyInput } from "@/lib/journey";
 import { JourneyCard } from "./JourneyCard";
+import type { Mastery } from "@/lib/graph/types";
+import { unlocks } from "@/lib/graph/unlock";
+import { MasteredMoment } from "@/components/learn/MasteredMoment";
 
-const pause = () => new Promise((r) => setTimeout(r, 250)); // feels like the real thing without pretending to be slow
 const name = (id: string) => demoGraph.nodes.find((n) => n.id === id)?.name ?? id;
 /** A sample concept's name as it reads mid-sentence: "fractions", "the derivative", "the chain rule". */
 const phrase = (id: string) => {
@@ -21,17 +23,14 @@ const phrase = (id: string) => {
 };
 
 async function loadSample(_mapId: string, nodeId: string) {
-  await pause();
   return sampleDiagnostic(nodeId);
 }
 
 async function loadRetest(_mapId: string, nodeId: string) {
-  await pause();
   return retestDiagnostic(nodeId);
 }
 
 async function loadLesson(_mapId: string, nodeId: string) {
-  await pause();
   return sampleLesson(nodeId);
 }
 
@@ -75,7 +74,8 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
   const [stage, setStage] = useState<Stage>({ kind: "diagnose" });
   const [first, setFirst] = useState(topic && demoGraph.nodes.some((n) => n.id === topic) ? topic : null);
   const [started, setStarted] = useState(Boolean(first));
-  const top = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  const [before, setBefore] = useState<Record<string, Mastery>>({});
+  const top = () => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce" ? "instant" : "smooth" });
 
   let body: React.ReactNode;
   if (stage.kind === "lesson") {
@@ -124,7 +124,7 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
           mapId="sample"
           subjectId=""
           graph={demoGraph}
-          mastery={{}}
+          mastery={lesson.passed && found.focus !== target ? { ...before, [found.focus]: "green" } : before}
           recentGreen={[]}
           initialTarget={target}
           loadQuestions={loadRetest}
@@ -132,15 +132,19 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
           allowRestart={false}
           checkFirst={recheck ? [found.focus] : undefined}
           confirm={twice ? [target] : undefined}
-          summary={({ state, attempts }) => {
+          summary={({ state, attempts, mastery }) => {
             const j = journey({ target, found, lesson, retest: { attempts, results: state.results, root: state.root }, round }, name, phrase);
             const next = j.next;
             return (
               <JourneyCard
                 j={j}
+                success={j.verdict === "fixed" && found.kind === "gap" ? (
+                  <MasteredMoment nodeName={name(found.focus)} opens={unlocks(demoGraph, found.focus, mastery).map(name)} target={found.focus !== target ? name(target) : null} retested />
+                ) : null}
                 nextLabel={next ? `${next === found.focus ? "Learn" : "Now learn"} ${name(next)}${next === found.focus ? " again" : ""}` : null}
                 onNext={() => {
                   if (!next) return;
+                  setBefore(mastery);
                   // A different concept next (a gap the retest found further down, or the target itself): the latest
                   // answers put the trouble there.
                   setStage({ kind: "lesson", target, found: next === found.focus ? found : { kind: "gap", focus: next, why: [] }, round: round + 1, repeat: next === found.focus });
@@ -174,8 +178,9 @@ export function TryDiagnosis({ intro, bar, footnote, topic }: { intro?: React.Re
           persist={false}
           continueLabel={(f) => (f ? `Learn ${f} now` : "Continue")}
           onStart={() => setStarted(true)}
-          onComplete={(r) => {
+          onComplete={(r, evidence) => {
             if (!r.focus || r.kind === "clear") return;
+            setBefore(evidence);
             setStage({ kind: "lesson", target: r.target, found: { kind: r.kind, focus: r.focus, why: r.why }, round: 1, repeat: false });
             top();
           }}

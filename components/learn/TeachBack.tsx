@@ -1,8 +1,11 @@
 "use client";
 
+import { postAI, type AIPhase } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
+
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Loader2, Mic, MicOff, Send, XCircle } from "lucide-react";
+import { CheckCircle2, Mic, MicOff, Send, XCircle } from "lucide-react";
 import type { TeachReport } from "@/lib/ai/schemas";
 import { canFinish, mustFinish, type Turn } from "@/lib/teachback";
 import { nextStepAfter } from "@/lib/flow";
@@ -19,7 +22,8 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
   const { lang } = useLang();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"reply" | "report" | null>(null);
+  const [progress, setProgress] = useState<AIPhase>();
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<TeachReport | null>(null);
   const speech = useSpeechToText(lang);
@@ -28,18 +32,19 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
   const call: Call =
     callOverride ??
     (async (body) => {
-      const res = await fetch("/api/ai/teachback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mapId, nodeId, ...body }) });
+      const res = await postAI("/api/ai/teachback", { mapId, nodeId, ...body }, setProgress);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "The classmate didn't answer. Try again.");
       return json;
     });
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    endRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce" ? "instant" : "smooth", block: "nearest" });
   }, [turns, report]);
 
   async function finish(all: Turn[]) {
-    setBusy(true);
+    setProgress(undefined);
+    setBusy("report");
     setError(null);
     try {
       const { report: r } = await call({ turns: all, finish: true });
@@ -56,7 +61,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -69,7 +74,8 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     setTurns(next);
     setDraft("");
     if (mustFinish(next)) return finish(next);
-    setBusy(true);
+    setProgress(undefined);
+    setBusy("reply");
     setError(null);
     try {
       const { reply } = await call({ turns: next });
@@ -77,7 +83,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -144,7 +150,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
             </div>
           ),
         )}
-        {busy && <p className="flex items-center gap-2 text-muted" role="status"><Loader2 size={16} className="animate-spin" aria-hidden /> {turns.length && canFinish(turns) ? "Writing your report…" : "Your classmate is thinking…"}</p>}
+        {busy && <AIWait compact phase={progress} label={busy === "report" ? "Writing your report…" : "Your classmate is thinking…"} />}
         <div ref={endRef} />
       </div>
       {error && <p role="alert" className="rounded-xl bg-m-gap/10 text-[#8a2443] px-4 py-3 font-semibold">{error}</p>}
@@ -162,8 +168,8 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
               {speech.listening ? "Stop" : "Speak"}
             </button>
           )}
-          <button className="btn btn-primary" disabled={busy || !value.trim()}><Send size={18} aria-hidden /> Send</button>
-          {canFinish(turns) && <button type="button" className="btn btn-ghost ml-auto" disabled={busy} onClick={() => finish(turns)}>Finish and get feedback</button>}
+          <button className="btn btn-primary" disabled={!!busy || !value.trim()}><Send size={18} aria-hidden /> Send</button>
+          {canFinish(turns) && <button type="button" className="btn btn-ghost ml-auto" disabled={!!busy} onClick={() => finish(turns)}>Finish and get feedback</button>}
         </div>
       </form>
     </div>

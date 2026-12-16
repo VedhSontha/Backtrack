@@ -1,8 +1,11 @@
 "use client";
 
+import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
+
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
-import { Check, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
+import { Check, RotateCcw, ShieldAlert } from "lucide-react";
 import { nextStepAfter } from "@/lib/flow";
 import { recordOutcome } from "@/app/app/map/[id]/learn-actions";
 import { MasteredMoment } from "./MasteredMoment";
@@ -13,9 +16,9 @@ type Fix = { id: string; text: string; misconceptionTag: string; misconception: 
 type Graded = { hits: string[]; misses: string[]; falsePicks: string[]; passed: boolean; fixes: Fix[] };
 type Api = { create(): Promise<Round>; grade(roundId: string, picked: string[]): Promise<Graded> };
 
-function liveApi(mapId: string, nodeId: string): Api {
+function liveApi(mapId: string, nodeId: string, report?: Report): Api {
   const post = async (body: object) => {
-    const res = await fetch("/api/ai/flaw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const res = await postAI("/api/ai/flaw", body, report);
     const json = await res.json();
     if (!res.ok) throw new Error(json.error ?? "Something went wrong.");
     return json;
@@ -28,13 +31,14 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
   const [round, setRound] = useState<Round | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [graded, setGraded] = useState<Graded | null>(null);
+  const [progress, setProgress] = useState<AIPhase>();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    (api ?? liveApi(mapId, nodeId))
+    (api ?? liveApi(mapId, nodeId, (p) => { if (!cancelled) setProgress(p); }))
       .create()
       .then((r) => !cancelled && setRound(r))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : "Couldn't write the challenge."));
@@ -69,15 +73,12 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
     return (
       <div role="alert" className="card p-6 grid gap-3 max-w-2xl">
         <p className="font-semibold">{error}</p>
-        <button className="btn btn-soft justify-self-start" onClick={() => { setError(null); setRound(null); setGraded(null); setPicked([]); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+        <button className="btn btn-soft justify-self-start" onClick={() => { setProgress(undefined); setError(null); setRound(null); setGraded(null); setPicked([]); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
       </div>
     );
   if (!round)
     return (
-      <div className="card p-8 grid place-items-center gap-3 max-w-2xl" role="status">
-        <Loader2 className="animate-spin" aria-hidden />
-        <p className="font-semibold">Planting some mistakes about {nodeName}…</p>
-      </div>
+      <AIWait phase={progress} label={`Preparing a challenge on ${nodeName}…`} />
     );
 
   const fixFor = (id: string) => graded?.fixes.find((f) => f.id === id);
@@ -133,7 +134,7 @@ export function FindTheFlaw({ mapId, nodeId, nodeName, target, targetName, opens
       ) : (
         <>
           {graded.passed ? (
-            <MasteredMoment nodeName={nodeName} opens={opens} />
+            <MasteredMoment nodeName={nodeName} opens={opens} target={targetName} />
           ) : (
             <p className="font-display text-2xl font-extrabold" role="status">Not quite. Look at the fixes above.</p>
           )}

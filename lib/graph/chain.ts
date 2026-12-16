@@ -17,7 +17,12 @@ function walk(graph: Graph, start: string, up: boolean): Set<string> {
   return seen;
 }
 
-/** A concept plus everything it builds on and everything built on it (for hover highlighting). */
+/** Follow incoming edges only. Hovering a foundation must never light up all its dependents. */
+export function prerequisiteChain(graph: Graph, id: string): string[] {
+  return [id, ...walk(graph, id, true)];
+}
+
+/** A concept plus everything it builds on and everything built on it. */
 export function chainOf(graph: Graph, id: string): string[] {
   return [id, ...walk(graph, id, true), ...walk(graph, id, false)].filter((x, i, a) => a.indexOf(x) === i);
 }

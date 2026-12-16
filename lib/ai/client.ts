@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { fitToSchema, forGemini } from "./schema-fit";
+import { forGemini } from "./schema-fit";
+import type { AIPhase, Report } from "./progress";
 
 export type AIPart = { text: string } | { image: { base64: string; mediaType: string } };
 export type AIErrorCode = "blocked" | "invalid" | "busy" | "limit" | "quota" | "api";
@@ -24,7 +25,7 @@ export class AIError extends Error {
 }
 
 export type ModelReply = { text: string | undefined; blocked?: boolean };
-export type GenerateRequest = { model: string; system: string; parts: AIPart[]; jsonSchema: unknown };
+export type GenerateRequest = { model: string; system: string; parts: AIPart[]; jsonSchema: unknown; signal: AbortSignal; timeoutMs: number };
 
 export interface AIDeps {
   /** Models to try in order. Each has its own daily quota, so falling back multiplies the free allowance. */
@@ -37,18 +38,28 @@ export interface AIDeps {
     cacheGet(key: string): Promise<unknown | undefined>;
     cacheSet(key: string, value: unknown, ttlHours: number): Promise<void>;
   };
-  sleep(ms: number): Promise<void>;
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
 }
 
 let testDeps: AIDeps | null = null;
 export function setAIDepsForTests(deps: AIDeps | null) {
   testDeps = deps;
   outOfQuota.clear();
+  coolingUntil.clear();
 }
 
 /** Models that ran out of their daily quota, and when to try them again (the quota resets once a day; check hourly). */
 const outOfQuota = new Map<string, number>();
 const QUOTA_PAUSE_MS = 60 * 60 * 1000;
+
+// A slow model can cost a whole class the same wait on every question. Prefer healthy models
+// on this warm instance, retaining the configured order among equals and all fallbacks.
+const coolingUntil = new Map<string, number>();
+function readyFirst(models: string[]) {
+  const now = Date.now();
+  const cooldown = (m: string) => Math.max(0, (coolingUntil.get(m) ?? 0) - now);
+  return [...models].sort((a, b) => cooldown(a) - cooldown(b));
+}
 
 async function deps(): Promise<AIDeps> {
   if (testDeps) return testDeps;
@@ -61,11 +72,59 @@ function limitFor(guest: boolean) {
   return Number.isFinite(v) && v > 0 ? v : guest ? 50 : 150;
 }
 
-/**
- * One structured AI call: cache → daily limit → models in order → validated result. Each model gets one retry
- * on a bad answer. A model that is out of today's quota or busy hands over to the next one straight away; if
- * any was only busy, the whole list is tried once more after a short wait.
- */
+// Start the clock at route entry. Leave 30 seconds for persistence and returning the response.
+export function aiBudget(signal?: AbortSignal, large = false) {
+  return { deadline: Date.now() + 270_000, attemptMs: large ? 60_000 : 40_000, signal };
+}
+type Budget = ReturnType<typeof aiBudget>;
+
+function remaining(budget: Budget) {
+  const ms = budget.deadline - Date.now();
+  if (budget.signal?.aborted || ms <= 0) throw new AIError("busy");
+  return ms;
+}
+
+// Also race the deadline locally in case a transport ignores cancellation while reading the body.
+async function generate(d: AIDeps, budget: Budget, request: Omit<GenerateRequest, "signal" | "timeoutMs">) {
+  const timeoutMs = Math.min(remaining(budget), budget.attemptMs);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const timer = setTimeout(cancel, timeoutMs);
+  budget.signal?.addEventListener("abort", cancel, { once: true });
+  const expired = new Promise<never>((_, reject) => {
+    controller.signal.addEventListener("abort", () => reject(new AIError("busy")), { once: true });
+  });
+  try {
+    return await Promise.race([expired, d.generate({ ...request, timeoutMs, signal: controller.signal })]);
+  } finally {
+    clearTimeout(timer);
+    budget.signal?.removeEventListener("abort", cancel);
+  }
+}
+
+// Send the validation rules, never the rejected answer or a student's notes, as correction instructions.
+function feedback(error: z.ZodError) {
+  return error.issues.slice(0, 5).map((issue) => `${issue.path.join(".") || "response"}: ${issue.message}`).join("\n");
+}
+
+const TRANSIENT = new Set([408, 429, 500, 502, 503, 504, 529]);
+
+function failure(model: string, e: unknown) {
+  const err = e as { status?: number; daily?: boolean; name?: string } | null;
+  if (err?.status === 429 && err.daily) {
+    outOfQuota.set(model, Date.now() + QUOTA_PAUSE_MS);
+    return "quota";
+  }
+  const timeout = err?.status === 408 || err?.status === 504 || err?.name === "TimeoutError" ||
+    err?.name === "AbortError" || (e instanceof AIError && e.code === "busy");
+  if (timeout || TRANSIENT.has(err?.status ?? 0) || e instanceof TypeError) {
+    coolingUntil.set(model, Date.now() + (timeout ? 300_000 : 30_000));
+    return "busy";
+  }
+  return "api";
+}
+
+/** Cache and fresh results must pass the same structural and feature-specific checks. */
 export async function callJSON<T>(opts: {
   userId: string;
   schema: z.ZodType<T>;
@@ -73,87 +132,101 @@ export async function callJSON<T>(opts: {
   parts: AIPart[];
   cacheKey?: string;
   cacheTtlH?: number;
+  budget?: Budget;
+  report?: Report;
 }): Promise<T> {
+  const budget = opts.budget ?? aiBudget();
+  remaining(budget);
   const d = await deps();
-
   if (opts.cacheKey) {
+    opts.report?.("cache");
     const hit = await d.store.cacheGet(opts.cacheKey);
     if (hit !== undefined) {
       const ok = opts.schema.safeParse(hit);
-      if (ok.success) return ok.data;
+      if (ok.success) {
+        opts.report?.("cached");
+        return ok.data;
+      }
     }
   }
 
+  const chain = d.models.filter((m) => (outOfQuota.get(m) ?? 0) <= Date.now());
+  if (!chain.length) throw new AIError(d.models.length ? "quota" : "api");
+  remaining(budget);
   const used = await d.store.bump(opts.userId);
   if (used > limitFor(await d.store.isGuest(opts.userId))) throw new AIError("limit");
 
-  // Gemini gets the format without its limits (it refuses strict ones); the answer is tidied against the full format.
-  const fullSchema = z.toJSONSchema(opts.schema, { target: "draft-7" });
-  const jsonSchema = forGemini(fullSchema);
-  // If every model fails, report the most useful problem: busy (try again soon) > out of quota > a muddled
-  // answer > unreachable.
-  const RANK: Partial<Record<AIErrorCode, number>> = { busy: 4, quota: 3, invalid: 2, api: 1 };
-  let lastProblem: AIErrorCode | null = null;
-  let detail: string | undefined;
-  const note = (p: AIErrorCode) => {
-    if (!lastProblem || (RANK[p] ?? 0) > (RANK[lastProblem] ?? 0)) lastProblem = p;
-  };
+  const jsonSchema = forGemini(z.toJSONSchema(opts.schema, { target: "draft-7" }));
+  let correction = "";
+  let phase: AIPhase = "generating";
+  let failed = false;
+  let pending = readyFirst(chain);
+  // Two extra calls per operation, shared between corrections and retries across all models.
+  let extras = 2;
+  const corrected = new Set<string>();
+  for (let round = 0; pending.length; round++) {
+    if (round > 0) {
+      if (!extras) break;
+      // Equal jitter, with a one-second cap on the first retry and two on the second.
+      const delay = Math.round(500 * 2 ** (round - 1) * (1 + Math.random()));
+      if (remaining(budget) <= delay) throw new AIError("busy");
+      try {
+        await d.sleep(delay, budget.signal);
+      } catch (e) {
+        remaining(budget);
+        throw e;
+      }
+      pending = readyFirst(pending);
+    }
 
-  // Skip models already known to be out of quota today; if that's all of them, try them all (it may have reset).
-  const now = Date.now();
-  const fresh = d.models.filter((m) => (outOfQuota.get(m) ?? 0) <= now);
-  const chain = fresh.length ? fresh : d.models;
-  const spent = new Set<string>();
-
-  for (let round = 0; round < 2; round++) {
-    let sawBusy = false;
-    for (const model of chain) {
-      if (spent.has(model)) continue;
-      for (let attempt = 0; attempt < 2; attempt++) {
+    const retry: string[] = [];
+    for (const model of pending) {
+      if (round > 0 && !extras) throw new AIError("busy");
+      if (round > 0) extras--;
+      for (;;) {
+        const system = correction
+          ? `${opts.system}\n\nRegenerate the complete JSON response. Fix these validation errors:\n${correction}`
+          : opts.system;
         let reply: ModelReply;
+        opts.report?.(phase);
         try {
-          reply = await d.generate({ model, system: opts.system, parts: opts.parts, jsonSchema });
+          reply = await generate(d, budget, { model, system, parts: opts.parts, jsonSchema });
         } catch (e) {
-          const err = e as { status?: number; daily?: boolean };
-          if (err.status === 429 && err.daily) {
-            spent.add(model);
-            outOfQuota.set(model, Date.now() + QUOTA_PAUSE_MS);
-            note("quota");
-            break;
-          }
-          if (err.status === 429 || err.status === 503) {
-            sawBusy = true;
-            note("busy");
-            break;
-          }
-          // Anything else (a model that isn't available, a network error): this model is out for this request.
-          spent.add(model);
-          note("api");
-          detail = e instanceof Error ? e.message : String(e);
-          break;
+          remaining(budget);
+          const problem = failure(model, e);
+          phase = problem === "busy" ? "busy" : "fallback";
+          if (problem === "busy") retry.push(model);
+          if (problem === "api") failed = true;
+          break; // Try the next available model before waiting on a busy one.
         }
+
+        remaining(budget);
         if (reply.blocked) throw new AIError("blocked");
+        coolingUntil.delete(model);
+        opts.report?.("checking");
         let parsed: unknown;
         try {
           parsed = JSON.parse(reply.text ?? "");
         } catch {
-          note("invalid");
-          continue;
+          parsed = undefined;
         }
-        const ok = opts.schema.safeParse(fitToSchema(parsed, fullSchema));
-        if (!ok.success) {
-          note("invalid");
-          continue;
+        const ok = opts.schema.safeParse(parsed);
+        if (ok.success) {
+          if (opts.cacheKey) await d.store.cacheSet(opts.cacheKey, ok.data, opts.cacheTtlH ?? 24 * 7);
+          return ok.data;
         }
-        if (opts.cacheKey) await d.store.cacheSet(opts.cacheKey, ok.data, opts.cacheTtlH ?? 24 * 7);
-        return ok.data;
+        correction = parsed === undefined ? "Return a complete, valid JSON object without markdown." : feedback(ok.error);
+        phase = "correcting";
+        if (!extras || corrected.has(model)) break;
+        corrected.add(model);
+        extras--;
       }
     }
-    // Busy is usually brief: one more pass after a short wait. Out of quota or bad answers won't change.
-    if (!sawBusy) break;
-    if (round === 0) await d.sleep(2500);
+    pending = retry;
   }
-  throw new AIError(lastProblem ?? "invalid", detail);
+  if (pending.length) throw new AIError("busy");
+  if (correction) throw new AIError("invalid");
+  throw new AIError(failed ? "api" : "quota");
 }
 
 /** Converts any error from an AI route into a JSON response body + status. */

@@ -1,10 +1,11 @@
 import type { Journey } from "@/lib/journey";
 
 /** The end of the demo: before, practised and after, all from the student's own answers. */
-export function JourneyCard({ j, nextLabel, onNext }: { j: Journey; nextLabel: string | null; onNext: () => void }) {
+export function JourneyCard({ j, nextLabel, onNext, success }: { j: Journey; nextLabel: string | null; onNext: () => void; success?: React.ReactNode }) {
   return (
     <section className="reveal print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="journey-h">
-      <h2 id="journey-h" className="font-display text-[clamp(30px,4.4vw,46px)] font-extrabold leading-[1.05]">{j.headline}</h2>
+      <h2 id="journey-h" className={success ? "sr-only" : "font-display text-[clamp(30px,4.4vw,46px)] font-extrabold leading-[1.05]"}>{j.headline}</h2>
+      {success}
       <dl className="mt-5 grid gap-x-5 gap-y-3 sm:grid-cols-[7.5rem_1fr] text-[1.05rem]">
         <dt className="font-bold">Before</dt>
         <dd className="max-sm:-mt-2">

@@ -6,9 +6,8 @@ import { Check, ClipboardPaste, FileText, Network, Trash2, Upload } from "lucide
 import { deleteMaterial, saveMaterial } from "@/app/app/subjects/materials";
 import type { MaterialRow } from "@/lib/db/types";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { buildFill } from "@/lib/motion";
-
-const BUILD_STEPS = ["Reading your notes", "Finding the concepts", "Linking what comes first", "Growing the map"];
+import { postAI, type AIPhase } from "@/lib/ai/progress";
+import { AIWait } from "@/components/ui/AIWait";
 
 export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: string; materials: MaterialRow[]; hasMap: boolean; topicTitles: string[] }) {
   const router = useRouter();
@@ -17,18 +16,22 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
   const [drag, setDrag] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [building, setBuilding] = useState<{ step: number; done: boolean } | null>(null);
+  const [building, setBuilding] = useState<AIPhase | "preparing" | "ready" | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [pagesRead, setPagesRead] = useState<{ count: number; total: number } | null>(null);
   const [paste, setPaste] = useState({ title: "", text: "" });
   const [pending, start] = useTransition();
 
   async function handleFiles(files: FileList | File[]) {
+    if (uploading || building) return;
     setError(null);
     const list = [...files].filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
     if (!list.length) {
       setError("Drop a PDF, or paste your notes as text.");
       return;
     }
-    const { extractPdfPages } = await import("@/lib/pdf/extract");
+    setUploading(true);
+    let notice: string | null = null;
     for (const file of list) {
       if (file.size > 25 * 1024 * 1024) {
         setError(`${file.name} is over 25 MB. Try a smaller chapter.`);
@@ -36,7 +39,13 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
       }
       try {
         setStatus(`Reading ${file.name}…`);
-        const pages = await extractPdfPages(file, (n, t) => setStatus(`Reading ${file.name}: page ${n} of ${t}`));
+        const { extractPdfPages } = await import("@/lib/pdf/extract");
+        const pages = await extractPdfPages(file, (n, t) => {
+          setStatus(`Reading ${file.name} · page ${n} of ${t}`);
+          setPagesRead({ count: n, total: t });
+        });
+        setPagesRead(null);
+        setStatus(`Uploading ${file.name}…`);
         let storagePath: string | null = null;
         try {
           const sb = createBrowserSupabase();
@@ -49,14 +58,18 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         } catch {
           /* storing the original file is optional */
         }
+        setStatus(`Saving notes from ${file.name}…`);
         const r = await saveMaterial({ subjectId, filename: file.name, pages, storagePath });
         if (r.error) setError(r.error);
-        else if (r.truncated) setStatus(`${file.name} is long, so Backtrack used the first part of it.`);
+        else if (r.truncated) notice = `Backtrack used the first part of ${file.name}.`;
       } catch {
         setError(`Couldn't read ${file.name}. Is it a normal (not password-protected) PDF?`);
       }
     }
-    setStatus((s) => (s?.startsWith("Reading") ? null : s));
+    setStatus(notice);
+    setPagesRead(null);
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
     router.refresh();
   }
 
@@ -75,23 +88,18 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
 
   async function build() {
     setError(null);
-    setBuilding({ step: 0, done: false });
-    // The request is one call; advance the visible steps on a timer so the wait feels alive.
-    const last = BUILD_STEPS.length - 1;
-    const timer = setInterval(() => setBuilding((b) => (b && !b.done ? { ...b, step: Math.min(b.step + 1, last) } : b)), 4500);
+    setBuilding("preparing");
     try {
-      const res = await fetch("/api/ai/map", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subjectId }) });
+      const res = await postAI("/api/ai/map", { subjectId }, setBuilding);
       const body = await res.json();
-      clearInterval(timer);
       if (!res.ok) {
         setBuilding(null);
         setError(body.error ?? "Couldn't build the map.");
         return;
       }
-      setBuilding({ step: last, done: true });
+      setBuilding("ready");
       router.push(`/app/map/${body.id}?new=1`);
     } catch {
-      clearInterval(timer);
       setBuilding(null);
       setError("Couldn't reach the server. Check your connection.");
     }
@@ -109,16 +117,17 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         <p className="mt-2 font-bold">Drop your notes here</p>
         <p className="text-sm text-muted">PDF of class notes, a textbook chapter or a worksheet</p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <button className="btn btn-soft btn-sm" onClick={() => fileRef.current?.click()}><FileText size={16} aria-hidden /> Choose PDF</button>
-          <button className="btn btn-soft btn-sm" onClick={() => pasteRef.current?.showModal()}><ClipboardPaste size={16} aria-hidden /> Paste text</button>
+          <button disabled={uploading || !!building} className="btn btn-soft btn-sm" onClick={() => fileRef.current?.click()}><FileText size={16} aria-hidden /> Choose PDF</button>
+          <button disabled={uploading || !!building} className="btn btn-soft btn-sm" onClick={() => pasteRef.current?.showModal()}><ClipboardPaste size={16} aria-hidden /> Paste text</button>
         </div>
-        <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" onChange={(e) => e.target.files && handleFiles(e.target.files)} aria-label="Choose PDF files" />
+        <input disabled={uploading || !!building} ref={fileRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" onChange={(e) => e.target.files && handleFiles(e.target.files)} aria-label="Choose PDF files" />
       </div>
       <p className="text-xs text-muted">
         Your notes are sent to Google&apos;s free Gemini AI to build the map. Free-tier data may be used by Google to improve its products, so don&apos;t upload anything private. Your files are never shared with other students.
       </p>
 
       {status && <p role="status" className="text-sm font-semibold">{status}</p>}
+      {pagesRead && <progress className="w-full accent-mint-dark" aria-label="PDF pages read" value={pagesRead.count} max={pagesRead.total} />}
       {error && <p role="alert" className="rounded-xl bg-[#b23a5b14] text-[#8a2443] px-4 py-3 text-sm font-semibold">{error}</p>}
 
       {materials.length > 0 && (
@@ -128,7 +137,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
               <FileText size={16} aria-hidden />
               <span className="flex-1 min-w-0 truncate font-semibold">{m.filename}</span>
               <span className="text-xs text-muted">{m.pages ? `${m.pages} p.` : ""}</span>
-              <button className="grid place-items-center size-11 rounded-full hover:bg-card" aria-label={`Remove ${m.filename}`} onClick={() => start(async () => { await deleteMaterial(m.id, subjectId); router.refresh(); })}>
+              <button disabled={uploading || !!building} className="grid place-items-center size-11 rounded-full hover:bg-card" aria-label={`Remove ${m.filename}`} onClick={() => start(async () => { await deleteMaterial(m.id, subjectId); router.refresh(); })}>
                 <Trash2 size={15} aria-hidden />
               </button>
             </li>
@@ -136,38 +145,20 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         </ul>
       )}
 
-      {building ? (
-        <div
-          className="btn build-bar"
-          role="progressbar"
-          aria-label="Building your map"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(buildFill(building.step, BUILD_STEPS.length, building.done) * 100)}
-          aria-valuetext={building.done ? "Map ready" : BUILD_STEPS[building.step]}
-          data-last={!building.done && building.step === BUILD_STEPS.length - 1 ? "" : undefined}
-          style={{ ["--fill" as string]: buildFill(building.step, BUILD_STEPS.length, building.done) }}
-        >
-          <span className="build-fill" aria-hidden />
-          <span key={building.done ? "done" : building.step} className="build-label inline-flex items-center gap-2">
-            {building.done ? (
-              <>
-                <Check size={18} aria-hidden /> Map ready
-              </>
-            ) : (
-              <>{BUILD_STEPS[building.step]}…</>
-            )}
-          </span>
+      {building === "ready" ? (
+        <p className="btn bg-mint" role="status"><Check size={18} aria-hidden /> Map saved. Opening…</p>
+      ) : building ? (
+        <div className="rounded-2xl bg-paper-2 p-4">
+          <AIWait compact phase={building === "preparing" ? undefined : building}
+            label={building === "preparing" ? "Loading your saved notes…" : "Finding concepts and linking prerequisites…"} />
         </div>
       ) : (
         materials.length > 0 && (
-          <button className={`btn ${hasMap ? "btn-ghost" : "btn-primary"}`} onClick={build} disabled={pending}>
+          <button className={`btn ${hasMap ? "btn-ghost" : "btn-primary"}`} onClick={build} disabled={pending || uploading}>
             <Network size={18} aria-hidden /> {hasMap ? "Rebuild map from notes" : "Build my concept map"}
           </button>
         )
       )}
-
-      <p className="sr-only" aria-live="polite">{building ? (building.done ? "Map ready" : BUILD_STEPS[building.step]) : ""}</p>
 
       <dialog ref={pasteRef} className="sheet" aria-labelledby="paste-h">
         <form onSubmit={savePaste} className="p-6 grid gap-4">

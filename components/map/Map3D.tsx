@@ -11,7 +11,13 @@ const Inner = dynamic<Map3DProps>(() => import("./Map3DInner"), {
   ssr: false,
   loading: () => (
     <div className="grid place-items-center rounded-[var(--radius)] bg-night text-[#d9ccbd] h-full min-h-[280px]" role="status">
-      Growing your map…
+      <div className="w-44 grid justify-items-center gap-3">
+        <svg viewBox="0 0 150 90" className="map-skeleton w-32" fill="none" stroke="#b7aabd" strokeWidth="2" aria-hidden>
+          <path d="M16 76 50 46 75 12 100 46 134 76 M50 46 75 76 100 46" />
+          {[[16,76],[75,76],[134,76],[50,46],[100,46],[75,12]].map(([x,y]) => <circle key={x+"-"+y} cx={x} cy={y} r="7" fill="#786d80" />)}
+        </svg>
+        <p className="text-sm font-bold">Loading the map…</p>
+      </div>
     </div>
   ),
 });
@@ -63,7 +69,7 @@ export function Map3D(props: Map3DProps) {
   if (!ok) return <Fallback {...props} />;
   return (
     <Guard fallback={<Fallback {...props} />}>
-      <Inner {...props} />
+      <div style={{ height: props.height ?? 560 }}><Inner {...props} /></div>
     </Guard>
   );
 }
