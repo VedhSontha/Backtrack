@@ -140,6 +140,48 @@ dialog.sheet {
   box-shadow: 0 30px 80px #1a0b2266;
 }
 dialog.sheet::backdrop { background: #170b1eb3; backdrop-filter: blur(3px); }
+
+/* Interaction details: hold to confirm, switches, sliding tabs, icon swaps, build bar, magnetic button.
+   Movement lives in the no-preference media block further down, so reduced motion turns it off. */
+.hold-btn { position: relative; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold-fill {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: #1a0b2238;
+  clip-path: inset(0 100% 0 0); transition: clip-path .2s var(--swift);
+}
+.hold-btn[data-holding] .hold-fill { clip-path: inset(0); transition: clip-path var(--hold-ms, 1500ms) linear; }
+
+.switch {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; margin: 0;
+  width: 48px; height: 28px; border-radius: 999px; background: #8a7d70; cursor: pointer;
+  transition: background-color .2s ease;
+}
+.switch::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 2px #2a1f1a40; transition: transform .26s var(--swift);
+}
+.switch:checked { background: #23845f; }
+.switch:checked::before { transform: translateX(20px); }
+.switch:focus-visible { outline: 3px solid #5b61f0; outline-offset: 2px; }
+
+.seg { position: relative; isolation: isolate; }
+.seg-ind { position: absolute; top: 4px; bottom: 4px; left: 0; right: 100%; z-index: -1; border-radius: 8px; opacity: 0; pointer-events: none; }
+.seg[data-ready] .seg-ind { opacity: 1; }
+.seg[data-ready] .seg-item[data-active] { background: transparent !important; box-shadow: none !important; }
+.seg-item { transition: color .15s ease; }
+
+.pop-icon { transition: opacity .2s var(--swift), transform .2s var(--swift), filter .2s var(--swift); }
+[aria-pressed="false"] > .pop-icon, .pop-icon[data-off] { opacity: 0; transform: scale(.25); filter: blur(4px); }
+.icon-swap { display: inline-grid; place-items: center; }
+.icon-swap > * { grid-area: 1 / 1; }
+
+.build-bar { position: relative; overflow: hidden; isolation: isolate; background: var(--paper-2); color: var(--ink); cursor: progress; }
+.build-fill { position: absolute; inset: 0; z-index: -1; background: var(--mint); transform-origin: left; transform: scaleX(var(--fill, 0)); transition: transform .9s var(--swift); }
+.build-bar[data-last] .build-fill { transition: transform 25s cubic-bezier(.1, .6, .3, 1); }
+
+.magnetic { transform: translate(var(--mx, 0px), var(--my, 0px)); transition: background-color .15s ease, transform .26s var(--swift); }
+.magnetic:active { transform: translate(var(--mx, 0px), var(--my, 0px)) scale(.97); }
+.magnetic-label { display: inline-flex; align-items: center; gap: inherit; transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .26s var(--swift); }
 }
 
 /* Mastered moment: end state is the static style; the animations only play the way in. */
@@ -169,6 +211,35 @@ dialog.sheet::backdrop { background: #170b1eb3; backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] { animation: pop .32s var(--swift); }
   @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  /* Stage the focus: the page behind a dialog fades back instead of snapping dark. */
+  dialog.sheet[open]::backdrop { animation: backdrop-in .24s ease-out; }
+  @keyframes backdrop-in { from { opacity: 0; } }
+
+  /* Toggle squash: the knob stretches as it slides, then lands round. Only after a real change, never on page load. */
+  .switch[data-touched]:checked::before { animation: squash-on .32s var(--swift); }
+  .switch[data-touched]:not(:checked)::before { animation: squash-off .32s var(--swift); }
+  @keyframes squash-on { 0% { transform: translateX(0); } 45% { transform: translateX(10px) scaleX(1.4); } 100% { transform: translateX(20px); } }
+  @keyframes squash-off { 0% { transform: translateX(20px); } 45% { transform: translateX(10px) scaleX(1.4); } 100% { transform: translateX(0); } }
+
+  /* Origin-aware menu: grows from the button that opened it (top right), not from nowhere. */
+  .menu-pop {
+    transform-origin: top right; transition: opacity .15s var(--swift), transform .15s var(--swift);
+    @starting-style { opacity: 0; transform: translateY(-4px) scale(.96); }
+  }
+
+  /* Mask reveal for results: wipes in from the top instead of a plain fade. The edges reach past the card for its tape and shadow. */
+  .reveal { animation: reveal .64s cubic-bezier(.77, 0, .175, 1) backwards; }
+  @keyframes reveal {
+    from { clip-path: inset(-16px -48px calc(100% + 16px) -48px); }
+    to { clip-path: inset(-16px -48px -72px -48px); }
+  }
+
+  /* Button to progress: the button's mint drains into the bar's fill; step labels arrive with a short blur. */
+  .build-bar { transition: background-color .3s ease; @starting-style { background: var(--mint); } }
+  .build-fill { @starting-style { transform: scaleX(0); } }
+  .build-label { animation: label-in .26s var(--swift); }
+  @keyframes label-in { from { opacity: 0; filter: blur(4px); transform: translateY(4px); } }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -176,6 +247,11 @@ dialog.sheet::backdrop { background: #170b1eb3; backdrop-filter: blur(3px); }
 html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
   animation-duration: .01ms !important; transition-duration: .01ms !important;
 }
+/* The hold-to-confirm fill shows progress, not decoration, so it keeps its timing when motion is reduced. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-btn[data-holding] .hold-fill { transition-duration: var(--hold-ms, 1500ms) !important; }
+}
+html[data-motion="reduce"] .hold-btn[data-holding] .hold-fill { transition-duration: var(--hold-ms, 1500ms) !important; }
 
 /* 3D map tooltips (react-force-graph), in the house palette */
 .float-tooltip-kap, .scene-tooltip {

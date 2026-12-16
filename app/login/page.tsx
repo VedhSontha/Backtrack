@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main id="main" className="min-h-dvh grid lg:grid-cols-[1.05fr_1fr] bg-paper">
       <section className="relative hidden lg:flex flex-col justify-between bg-sand text-ink p-12 overflow-clip isolate">
-        <Link href="/" aria-label="Backtrack home">
+        <Link href="/" aria-label="Backtrack home" className="inline-flex items-center min-h-11">
           <Wordmark />
         </Link>
         <div className="max-w-md">
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
       <section className="flex flex-col justify-center px-5 py-10 sm:px-12">
         <div className="lg:hidden mb-8">
-          <Link href="/" aria-label="Backtrack home" className="text-plum">
+          <Link href="/" aria-label="Backtrack home" className="text-plum inline-flex items-center min-h-11">
             <Wordmark />
           </Link>
         </div>

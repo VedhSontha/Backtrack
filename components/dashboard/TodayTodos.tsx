@@ -21,7 +21,7 @@ export function TodayTodos({ todos, subjects }: { todos: TodoRow[]; subjects: { 
           {list.map((t) => (
             <li key={t.id} className="flex items-center gap-2">
               <button
-                className="group grid place-items-center size-10 shrink-0 rounded-full border-2 border-line hover:border-m-green"
+                className="group grid place-items-center size-11 shrink-0 rounded-full border-2 border-line hover:border-m-green"
                 aria-label={`Mark ${t.title} as done`}
                 onClick={() => start(async () => { apply(t.id); await toggleTodo(t.id, true); })}
               >

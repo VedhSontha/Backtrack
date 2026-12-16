@@ -76,7 +76,7 @@ export function NodePanel({ mapId, graph, nodeId, mastery, note, onSelect, onClo
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {pre.map((id) => (
               <li key={id}>
-                <button className="chip min-h-9" onClick={() => onSelect(id)}>
+                <button className="chip min-h-11" onClick={() => onSelect(id)}>
                   <span className="dot" style={{ background: `var(--m-${mastery[id] ?? "untested"})` }} aria-hidden /> {name(id)}
                 </button>
               </li>

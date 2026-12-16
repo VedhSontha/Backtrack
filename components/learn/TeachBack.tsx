@@ -155,7 +155,11 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
         <div className="flex flex-wrap gap-2">
           {speech.supported && (
             <button type="button" className={`btn ${speech.listening ? "bg-m-gap text-white" : "btn-soft"}`} onClick={() => (speech.listening ? (setDraft(speech.transcript), speech.stop()) : speech.start())} aria-pressed={speech.listening}>
-              {speech.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />} {speech.listening ? "Stop" : "Speak"}
+              <span className="icon-swap" aria-hidden>
+                <Mic size={18} className="pop-icon" data-off={speech.listening || undefined} />
+                <MicOff size={18} className="pop-icon" data-off={!speech.listening || undefined} />
+              </span>{" "}
+              {speech.listening ? "Stop" : "Speak"}
             </button>
           )}
           <button className="btn btn-primary" disabled={busy || !value.trim()}><Send size={18} aria-hidden /> Send</button>

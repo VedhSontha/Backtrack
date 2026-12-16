@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Try a live diagnosis", description: 
 
 const header = (
   <header className="flex flex-wrap items-center justify-between gap-3 px-5 md:px-10 py-4">
-    <Link href="/" aria-label="Backtrack home"><Wordmark /></Link>
+    <Link href="/" aria-label="Backtrack home" className="inline-flex items-center min-h-11"><Wordmark /></Link>
     <Link href="/login" className="btn btn-ghost btn-sm">Use my own notes</Link>
   </header>
 );

@@ -7,6 +7,7 @@ import { monthGrid, sameDay, toDateKey } from "@/lib/planner";
 import type { EventRow, TodoRow } from "@/lib/db/types";
 import { Countdown, formatDay, LocalDay } from "./Countdown";
 import { EventDialog, type EventDialogHandle } from "./EventDialog";
+import { pulse } from "@/components/ui/motion-client";
 
 type Subject = { id: string; name: string; color: string };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -49,11 +50,13 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
   return (
     <div className="grid gap-8 xl:grid-cols-[1.4fr_1fr]">
       <section aria-labelledby="cal-h" className="card p-4 sm:p-6">
-        <div className="flex items-center gap-2">
-          <h2 id="cal-h" className="text-2xl font-extrabold flex-1" aria-live="polite">{monthLabel}</h2>
-          <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft aria-hidden /></button>
-          <button className="btn btn-soft btn-sm" onClick={() => setCursor({ y: today.getFullYear(), m: today.getMonth() })}>Today</button>
-          <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight aria-hidden /></button>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="cal-h" className="text-2xl font-extrabold flex-1 basis-[9.5rem]" aria-live="polite">{monthLabel}</h2>
+          <div className="flex items-center gap-2 ml-auto">
+            <button className="grid place-items-center size-11 shrink-0 rounded-full hover:bg-paper-2" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft aria-hidden /></button>
+            <button className="btn btn-soft btn-sm" onClick={() => setCursor({ y: today.getFullYear(), m: today.getMonth() })}>Today</button>
+            <button className="grid place-items-center size-11 shrink-0 rounded-full hover:bg-paper-2" onClick={() => shift(1)} aria-label="Next month"><ChevronRight aria-hidden /></button>
+          </div>
         </div>
         <div className="mt-4 grid grid-cols-7 text-center text-xs font-bold text-muted" aria-hidden>
           {WEEKDAYS.map((d) => <div key={d} className="py-1">{d}</div>)}
@@ -130,7 +133,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
         <section aria-labelledby="todo-h" className="card p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 id="todo-h" className="text-xl font-extrabold">{selected ? `To-dos for ${formatDay(selected + "T12:00")}` : "To-dos"}</h2>
-            {selected && <button className="chip min-h-9" onClick={() => setSelected(null)}>Show all</button>}
+            {selected && <button className="chip min-h-11" onClick={() => setSelected(null)}>Show all</button>}
           </div>
           {visibleTodos.length === 0 ? (
             <p className="text-muted">Nothing to do here. Nice.</p>
@@ -139,12 +142,15 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
               {visibleTodos.map((t) => (
                 <li key={t.id} className="flex items-center gap-2">
                   <button
-                    className={`grid place-items-center size-10 shrink-0 rounded-full border-2 ${t.done ? "bg-m-green border-m-green text-white" : "border-line hover:border-ink"}`}
+                    className={`grid place-items-center size-11 shrink-0 rounded-full border-2 ${t.done ? "bg-m-green border-m-green text-white" : "border-line hover:border-ink"}`}
                     aria-label={t.done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
                     aria-pressed={t.done}
-                    onClick={() => start(async () => { apply({ id: t.id, done: !t.done }); await toggleTodo(t.id, !t.done); })}
+                    onClick={(e) => {
+                      if (!t.done) pulse(e.currentTarget);
+                      start(async () => { apply({ id: t.id, done: !t.done }); await toggleTodo(t.id, !t.done); });
+                    }}
                   >
-                    {t.done && <Check size={18} strokeWidth={3} aria-hidden />}
+                    <Check size={18} strokeWidth={3} className="pop-icon" aria-hidden />
                   </button>
                   <span className="flex-1 min-w-0">
                     <span className={`block font-semibold truncate ${t.done ? "line-through text-muted" : ""}`}>{t.title}</span>
@@ -153,7 +159,7 @@ export function PlannerView({ subjects, events, todos }: { subjects: Subject[]; 
                       {t.due_date ? ` · due ${formatDay(t.due_date + "T12:00")}` : ""}
                     </span>
                   </span>
-                  <button className="grid place-items-center size-10 rounded-full hover:bg-paper-2" aria-label={`Delete ${t.title}`} onClick={() => start(async () => { apply({ id: t.id, remove: true }); await deleteTodo(t.id); })}>
+                  <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" aria-label={`Delete ${t.title}`} onClick={() => start(async () => { apply({ id: t.id, remove: true }); await deleteTodo(t.id); })}>
                     <Trash2 size={16} aria-hidden />
                   </button>
                 </li>

@@ -307,7 +307,7 @@ export default function Map3DInner({ nodes, links, mastery, selectedId, highligh
     const dist = Math.max(150, 62 / (t * ((width ?? 800) / height)));
     // Head-on and a little above, like the whole-map view: the map lies across the screen, so from the side
     // it would collapse into a line.
-    safely(() => fg.current?.cameraPosition({ x: at.x, y: at.y + 24, z: at.z + dist }, at, reducedMotion() ? 0 : 1000));
+    safely(() => fg.current?.cameraPosition({ x: at.x, y: at.y + 24, z: at.z + dist }, at, reducedMotion() ? 0 : 700));
   }
 
   useImperativeHandle(handleRef, () => ({

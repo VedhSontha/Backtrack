@@ -69,9 +69,9 @@ This document has two parts.
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
 | Git branch | `build/backtrack` (all work is here; **no remote yet**, nothing has been pushed) |
 | Last commit | The rename to Backtrack (16 Dec 2026), after all review fixes in `45de17c` (sections 16.3 and 16.4). Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
-| Tests | **280 passing** across 28 test files (Vitest). Type-check and lint clean. Production build passes. |
+| Tests | **292 passing** across 29 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
-| Live status | **Not yet connected to a real database or AI.** Every screen has been checked in the browser with sample data; the live paths (sign-in, saving, AI generation) wait for `.env.local`. |
+| Live status | **Connected 16 Dec 2026** (Supabase in Singapore, Gemini key accepted). Live and working: guest sign-in, email sign-up, dashboard, creating a subject, PDF upload and storage. **Building a map fails**: Google rejects the map's answer format (JSON schema) as too complex before reading the notes (section 16.5). The fix changes what is sent to Gemini, so it waits for the user's OK. |
 | Outside review score | **76 / 100**, then **84 / 100** on the second review. Later reviews gave findings without a new score; all code findings are fixed (sections 16.3, 16.4). See [section 16](#16-the-outside-review-and-what-we-fixed). |
 
 ---
@@ -593,7 +593,9 @@ Kept on purpose: the 800-weight extruded headline (it is the brand mark), and th
 
 ## 14. Testing and verification
 
-### 14.1 Unit tests: 280 passing in 28 files
+### 14.1 Unit tests: 292 passing in 29 files
+
+Added with the interaction details (16 Dec): `lib/motion.test.ts` (12: hold to confirm fires only after the full hold, letting go early cancels, key repeat doesn't restart or double it; the sliding highlight's leading edge; the magnetic pull's direction and limit; the build bar never looks finished before the map is ready). Each was mutation-checked.
 
 Added with the rename (16 Dec): `lib/name.test.ts` (2: fails if any page, component, library file, database file or project config still says the old name, Rootmap).
 
@@ -761,6 +763,30 @@ Both later reviews tried to make the demo claim more than the student had shown.
 | 🔴 Live AI path, deployment, pilot, video, Devpost, remote | **Open**: needs the user's keys and accounts | See P0. |
 
 Checked: 278 tests (mutation-checked: each new rule's test fails when the rule is removed), type-check, lint and production build pass; contrast and overflow audit 0 failures on 11 pages at 320 and 1280, including the dimmed map labels and the list view; both reviewer scenarios replayed in the browser from the landing page's new button.
+
+### 16.5 Interaction details from two design reels (16 Dec), and the first live run
+
+The user shared two reels (10 "high-craft transitions" and 9 UX tips; the 10th tip is held back for commenters) and asked for them before the Gemini fix. What fits Backtrack was applied, following Emil Kowalski's motion rules (ease-out curves, short durations, interruptible transitions, nothing animates when motion is reduced):
+
+| Idea | Where | How |
+|---|---|---|
+| Hold to confirm | "Forget everything" (memory), "Delete subject" | `HoldButton`: a 1.5 s fill; letting go drains it back; Space or Enter can hold too. Replaces the browser's `confirm()` box. |
+| Button to progress | "Build my concept map" | The button becomes the progress bar (steps every 4.5 s, the last one creeping to 92%), then turns back into the button on an error. Replaces the dark step list. |
+| Toggle squash | Settings: easier-to-read font, reduce motion | Real switches (`role="switch"`); the knob stretches as it slides, only after a real change. |
+| Tab glide | Map: Now/After and 3D/List; planner dialog tabs | `Segmented`: the edge facing the move leads (200 ms), the other follows (340 ms). |
+| Origin-aware menu | Subject options menu | Grows from its top-right corner. |
+| Icon crossfade with blur | Topic and to-do checks, Teach-Back microphone, "Copy summary" | Icons swap with scale and blur instead of a hard swap. |
+| Pulse to confirm | Marking a topic or to-do done | One soft ring. |
+| Mask reveal | Diagnosis results, the `/try` journey card | Wipes in from the top. |
+| Stage the focus | Every dialog | The backdrop fades in (it already dimmed and blurred). |
+| Magnetic button | "Try a live diagnosis" on the landing page | Leans up to 6 px towards a mouse; touch and reduced motion get none. |
+| Fitts's law | All small buttons | Every button is now at least 44 px; the planner's month arrows no longer shrink on a 320 px phone. |
+| Less animation when used often | Map fly-to on each concept click | 1000 ms → 700 ms. The intro already shows once per session. |
+| Doherty threshold | Topics, to-dos | Already optimistic (`useOptimistic`); no change needed. |
+
+Not applied: search expand (no icon-only search), velocity tilt and rubber band (nothing draggable; browsers already do overscroll), liquid heart (no like button), skeleton handoff (pages render complete on the server), expand-the-same-element across pages (needs Next's experimental view transitions this close to the deadline).
+
+**First live run (same day).** With the user's keys: guest sign-in, email sign-up, subjects and PDF upload work against the real database. Building a map fails with a 502: Google answers `INVALID_ARGUMENT` "The specified schema produces a constraint that has too many states for serving", reproduced outside the app with a two-sentence note. The cause is the length and count limits in `MapSchema` (and the other AI schemas) being sent as Gemini's `responseJsonSchema`. Proposed fix: send Gemini the same fields without those limits, keep validating and trim on our side. **Waiting for the user's OK** (Gemini rule).
 
 ---
 
@@ -998,7 +1024,7 @@ Read, in this order:
 |---|---|
 | Branch / last commit | `build/backtrack` / the rename to Backtrack, after the review fixes in `45de17c` (not pushed: no remote yet) |
 | Remote | **None yet** |
-| Tests | 280 / 280 passing |
+| Tests | 292 / 292 passing |
 | Type-check, lint | Clean |
 | Production build | Passes |
 | Database | **Applied** 16 Dec 2026 to the Supabase project (Singapore): 16 tables, all with row-level security; private `materials` bucket; `rls.sql` 12/12 PASS, no test users left behind |

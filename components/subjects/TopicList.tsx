@@ -6,6 +6,7 @@ import { addTopics, deleteTopic, reorderTopics, setTopicStatus, updateTopic } fr
 import type { TopicRow } from "@/lib/db/types";
 import type { Mastery } from "@/lib/graph/types";
 import type { TopicStatus } from "@/lib/progress";
+import { pulse } from "@/components/ui/motion-client";
 
 const NEXT: Record<TopicStatus, TopicStatus> = { not_started: "in_progress", in_progress: "done", done: "not_started" };
 const LABEL: Record<TopicStatus, string> = { not_started: "Not started", in_progress: "In progress", done: "Done" };
@@ -101,12 +102,13 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                     className={`grid place-items-center size-11 shrink-0 rounded-full border-2 transition-colors ${t.status === "done" ? "bg-m-green border-m-green text-white" : "border-line hover:border-ink"}`}
                     aria-label={t.status === "done" ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
                     aria-pressed={t.status === "done"}
-                    onClick={() => {
+                    onClick={(e) => {
                       const s: TopicStatus = t.status === "done" ? "not_started" : "done";
+                      if (s === "done") pulse(e.currentTarget);
                       run({ type: "status", id: t.id, status: s }, () => setTopicStatus(t.id, subjectId, s));
                     }}
                   >
-                    {t.status === "done" && <Check size={20} strokeWidth={3} aria-hidden />}
+                    <Check size={20} strokeWidth={3} className="pop-icon" aria-hidden />
                   </button>
                   <span className={`flex-1 min-w-0 font-semibold ${t.status === "done" ? "line-through text-muted" : ""}`}>{t.title}</span>
                   {m && (
@@ -115,7 +117,7 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                     </span>
                   )}
                   <button
-                    className="chip min-h-9"
+                    className="chip min-h-11"
                     onClick={() => {
                       const s = NEXT[t.status];
                       run({ type: "status", id: t.id, status: s }, () => setTopicStatus(t.id, subjectId, s));
@@ -124,7 +126,7 @@ export function TopicList({ subjectId, topics, mastery }: { subjectId: string; t
                   >
                     {LABEL[t.status]}
                   </button>
-                  <button className="grid place-items-center size-10 rounded-full hover:bg-paper-2" aria-expanded={isOpen} aria-label={`More for ${t.title}`} onClick={() => setOpen(isOpen ? null : t.id)}>
+                  <button className="grid place-items-center size-11 rounded-full hover:bg-paper-2" aria-expanded={isOpen} aria-label={`More for ${t.title}`} onClick={() => setOpen(isOpen ? null : t.id)}>
                     <ChevronDown size={18} className={isOpen ? "rotate-180 transition-transform" : "transition-transform"} aria-hidden />
                   </button>
                 </div>

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { deleteSubject, renameSubject } from "@/app/app/subjects/actions";
+import { HoldButton } from "@/components/ui/HoldButton";
 
 export function SubjectMenu({ subjectId, name }: { subjectId: string; name: string; published?: boolean; hasMap?: boolean }) {
   const renameRef = useRef<HTMLDialogElement>(null);
@@ -18,7 +19,7 @@ export function SubjectMenu({ subjectId, name }: { subjectId: string; name: stri
         <MoreHorizontal size={22} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-20 card p-1.5 grid min-w-44" role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+        <div className="menu-pop absolute right-0 top-12 z-20 card p-1.5 grid min-w-44" role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
           <button role="menuitem" className="flex items-center gap-2 min-h-11 px-3 rounded-xl hover:bg-paper-2 font-semibold text-left" onClick={() => { setOpen(false); renameRef.current?.showModal(); }}>
             <Pencil size={16} aria-hidden /> Rename
           </button>
@@ -59,9 +60,9 @@ export function SubjectMenu({ subjectId, name }: { subjectId: string; name: stri
           <p className="text-muted">This removes its topics, materials, map and progress. It can&apos;t be undone.</p>
           <div className="flex gap-2 justify-end">
             <button className="btn btn-ghost" onClick={() => deleteRef.current?.close()}>Keep it</button>
-            <button className="btn bg-m-gap text-white" disabled={pending} onClick={() => start(() => deleteSubject(subjectId))}>
-              {pending ? "Deleting…" : "Delete"}
-            </button>
+            <HoldButton className="btn bg-m-gap text-white" disabled={pending} onConfirm={() => start(() => deleteSubject(subjectId))}>
+              {pending ? "Deleting…" : "Hold to delete"}
+            </HoldButton>
           </div>
         </div>
       </dialog>

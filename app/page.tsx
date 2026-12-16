@@ -5,6 +5,7 @@ import { Wordmark } from "@/components/brand/Logo";
 import { Contours } from "@/components/landing/Contours";
 import { HeroMap } from "@/components/landing/HeroMap";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { MagneticLink } from "@/components/landing/MagneticLink";
 import { TiltHeadline } from "@/components/landing/TiltHeadline";
 
 export const metadata: Metadata = {
@@ -50,7 +51,7 @@ export default function Home() {
               Stuck on the chain rule? The real problem is often two steps underneath. Drop in your notes: Backtrack maps how the ideas connect, then finds the one missing foundation and walks you back up.
             </p>
             <div className="rise flex flex-wrap justify-center lg:justify-start gap-3" style={{ animationDelay: ".35s" }}>
-              <Link href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></Link>
+              <MagneticLink href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></MagneticLink>
               <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
             </div>
           </div>
@@ -122,7 +123,7 @@ export default function Home() {
         <h2 className="text-[clamp(32px,4.4vw,54px)] font-extrabold">What are you stuck on?</h2>
         <p className="mt-3 text-ink-2 text-lg">Two minutes to your root cause. No account, no upload.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></Link>
+          <MagneticLink href="/try" className="btn btn-primary">Try a live diagnosis <ArrowRight size={18} aria-hidden /></MagneticLink>
           <Link href="/login" className="btn btn-ghost">Use my own notes</Link>
         </div>
       </section>

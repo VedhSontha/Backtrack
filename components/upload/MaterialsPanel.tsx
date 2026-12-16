@@ -2,12 +2,12 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ClipboardPaste, FileText, Loader2, Network, Trash2, Upload } from "lucide-react";
+import { Check, ClipboardPaste, FileText, Network, Trash2, Upload } from "lucide-react";
 import { deleteMaterial, saveMaterial } from "@/app/app/subjects/materials";
 import type { MaterialRow } from "@/lib/db/types";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { buildFill } from "@/lib/motion";
 
-type Step = { label: string; state: "todo" | "doing" | "done" };
 const BUILD_STEPS = ["Reading your notes", "Finding the concepts", "Linking what comes first", "Growing the map"];
 
 export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: string; materials: MaterialRow[]; hasMap: boolean; topicTitles: string[] }) {
@@ -17,7 +17,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
   const [drag, setDrag] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [steps, setSteps] = useState<Step[] | null>(null);
+  const [building, setBuilding] = useState<{ step: number; done: boolean } | null>(null);
   const [paste, setPaste] = useState({ title: "", text: "" });
   const [pending, start] = useTransition();
 
@@ -75,28 +75,24 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
 
   async function build() {
     setError(null);
-    const s: Step[] = BUILD_STEPS.map((label, i) => ({ label, state: i === 0 ? "doing" : "todo" }));
-    setSteps(s);
+    setBuilding({ step: 0, done: false });
     // The request is one call; advance the visible steps on a timer so the wait feels alive.
-    let i = 0;
-    const timer = setInterval(() => {
-      i = Math.min(i + 1, BUILD_STEPS.length - 1);
-      setSteps(BUILD_STEPS.map((label, k) => ({ label, state: k < i ? "done" : k === i ? "doing" : "todo" })));
-    }, 4500);
+    const last = BUILD_STEPS.length - 1;
+    const timer = setInterval(() => setBuilding((b) => (b && !b.done ? { ...b, step: Math.min(b.step + 1, last) } : b)), 4500);
     try {
       const res = await fetch("/api/ai/map", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subjectId }) });
       const body = await res.json();
       clearInterval(timer);
       if (!res.ok) {
-        setSteps(null);
+        setBuilding(null);
         setError(body.error ?? "Couldn't build the map.");
         return;
       }
-      setSteps(BUILD_STEPS.map((label) => ({ label, state: "done" })));
+      setBuilding({ step: last, done: true });
       router.push(`/app/map/${body.id}?new=1`);
     } catch {
       clearInterval(timer);
-      setSteps(null);
+      setBuilding(null);
       setError("Couldn't reach the server. Check your connection.");
     }
   }
@@ -132,7 +128,7 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
               <FileText size={16} aria-hidden />
               <span className="flex-1 min-w-0 truncate font-semibold">{m.filename}</span>
               <span className="text-xs text-muted">{m.pages ? `${m.pages} p.` : ""}</span>
-              <button className="grid place-items-center size-9 rounded-full hover:bg-card" aria-label={`Remove ${m.filename}`} onClick={() => start(async () => { await deleteMaterial(m.id, subjectId); router.refresh(); })}>
+              <button className="grid place-items-center size-11 rounded-full hover:bg-card" aria-label={`Remove ${m.filename}`} onClick={() => start(async () => { await deleteMaterial(m.id, subjectId); router.refresh(); })}>
                 <Trash2 size={15} aria-hidden />
               </button>
             </li>
@@ -140,16 +136,29 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         </ul>
       )}
 
-      {steps ? (
-        <ol className="grid gap-2 rounded-2xl bg-plum text-paper p-4" aria-live="polite">
-          {steps.map((s) => (
-            <li key={s.label} className={`flex items-center gap-2 ${s.state === "todo" ? "text-[#b9ab9e]" : ""}`}>
-              {s.state === "doing" ? <Loader2 size={16} className="animate-spin text-mint" aria-hidden /> : <span className={`size-2.5 rounded-full ${s.state === "done" ? "bg-m-green" : "bg-white/30"}`} aria-hidden />}
-              {s.label}
-              {s.state === "done" && <span className="sr-only"> (done)</span>}
-            </li>
-          ))}
-        </ol>
+      {building ? (
+        <div
+          className="btn build-bar"
+          role="progressbar"
+          aria-label="Building your map"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(buildFill(building.step, BUILD_STEPS.length, building.done) * 100)}
+          aria-valuetext={building.done ? "Map ready" : BUILD_STEPS[building.step]}
+          data-last={!building.done && building.step === BUILD_STEPS.length - 1 ? "" : undefined}
+          style={{ ["--fill" as string]: buildFill(building.step, BUILD_STEPS.length, building.done) }}
+        >
+          <span className="build-fill" aria-hidden />
+          <span key={building.done ? "done" : building.step} className="build-label inline-flex items-center gap-2">
+            {building.done ? (
+              <>
+                <Check size={18} aria-hidden /> Map ready
+              </>
+            ) : (
+              <>{BUILD_STEPS[building.step]}…</>
+            )}
+          </span>
+        </div>
       ) : (
         materials.length > 0 && (
           <button className={`btn ${hasMap ? "btn-ghost" : "btn-primary"}`} onClick={build} disabled={pending}>
@@ -157,6 +166,8 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
           </button>
         )
       )}
+
+      <p className="sr-only" aria-live="polite">{building ? (building.done ? "Map ready" : BUILD_STEPS[building.step]) : ""}</p>
 
       <dialog ref={pasteRef} className="sheet" aria-labelledby="paste-h">
         <form onSubmit={savePaste} className="p-6 grid gap-4">

@@ -4,6 +4,7 @@ import { forwardRef, useImperativeHandle, useRef, useState, useTransition } from
 import { X } from "lucide-react";
 import { createEvent, createTodo } from "@/app/app/planner/actions";
 import type { EventKind } from "@/lib/planner";
+import { Segmented } from "@/components/ui/Segmented";
 
 export type EventDialogHandle = { open: (opts?: { date?: string; mode?: "event" | "todo"; subjectId?: string | null }) => void };
 
@@ -52,13 +53,21 @@ export const EventDialog = forwardRef<EventDialogHandle, { subjects: Subject[] }
             <X size={20} aria-hidden />
           </button>
         </div>
-        <div className="flex gap-1 p-1 rounded-full bg-paper-2 w-fit" role="tablist" aria-label="What to add">
-          {(["event", "todo"] as const).map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`min-h-10 px-4 rounded-lg font-bold text-sm ${mode === m ? "bg-ink text-paper" : ""}`}>
-              {m === "event" ? "Exam / quiz" : "To-do"}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          tabs
+          label="What to add"
+          options={[
+            { value: "event", label: "Exam / quiz" },
+            { value: "todo", label: "To-do" },
+          ]}
+          value={mode}
+          onChange={setMode}
+          className="gap-1 p-1 rounded-xl bg-paper-2 w-fit"
+          itemClass="min-h-11 px-4 rounded-lg font-bold text-sm"
+          activeClass="bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
+          idleClass="text-ink-2"
+          indicatorClass="bg-card shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
+        />
         <label className="grid gap-1.5 font-semibold">
           {mode === "event" ? "Name" : "What do you need to do?"}
           <input className="field font-normal" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={mode === "event" ? "Calculus mid-term" : "Revise chain rule"} required autoFocus />

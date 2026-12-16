@@ -52,7 +52,7 @@ export function AccessibilityPanel() {
       </fieldset>
 
       <label className="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" className="mt-1.5 size-5 accent-plum" checked={p.font === "dyslexia"} onChange={(e) => set({ ...p, font: e.target.checked ? "dyslexia" : undefined })} />
+        <input type="checkbox" role="switch" className="switch mt-0.5" checked={p.font === "dyslexia"} onChange={(e) => { e.currentTarget.dataset.touched = ""; set({ ...p, font: e.target.checked ? "dyslexia" : undefined }); }} />
         <span>
           <span className="font-semibold block">Easier-to-read font</span>
           <span className="text-sm text-muted">Atkinson Hyperlegible, with wider letter and word spacing. Helps many readers with dyslexia.</span>
@@ -60,7 +60,7 @@ export function AccessibilityPanel() {
       </label>
 
       <label className="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" className="mt-1.5 size-5 accent-plum" checked={p.motion === "reduce"} onChange={(e) => set({ ...p, motion: e.target.checked ? "reduce" : undefined })} />
+        <input type="checkbox" role="switch" className="switch mt-0.5" checked={p.motion === "reduce"} onChange={(e) => { e.currentTarget.dataset.touched = ""; set({ ...p, motion: e.target.checked ? "reduce" : undefined }); }} />
         <span>
           <span className="font-semibold block">Reduce motion</span>
           <span className="text-sm text-muted">Stops animations and shows maps as a list instead of 3D. Your device setting is respected automatically too.</span>

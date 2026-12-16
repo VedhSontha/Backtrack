@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Download } from "lucide-react";
+import { Check, Copy, Download } from "lucide-react";
 import { pilotSummary, toCSV, type RunLite } from "@/lib/pilot";
 
 const STAGE_LABEL: Record<string, string> = { pre: "Quiz 1", diagnose: "Diagnosing", lesson: "Lesson", teach: "Teach-Back", post: "Quiz 2", feedback: "Feedback", done: "Finished" };
@@ -61,7 +61,7 @@ export function PilotResults({ title, runs }: { title: string; runs: (RunLite & 
         <h3 className="font-extrabold">Summary for the write-up</h3>
         <p>{summary}</p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-soft btn-sm" onClick={async () => { await navigator.clipboard.writeText(summary); setCopied(true); }}><Copy size={16} aria-hidden /> {copied ? "Copied" : "Copy summary"}</button>
+          <button className="btn btn-soft btn-sm" onClick={async () => { await navigator.clipboard.writeText(summary); setCopied(true); }}><span className="icon-swap" aria-hidden><Copy size={16} className="pop-icon" data-off={copied || undefined} /><Check size={16} className="pop-icon" data-off={!copied || undefined} /></span> {copied ? "Copied" : "Copy summary"}</button>
           <button className="btn btn-soft btn-sm" onClick={download}><Download size={16} aria-hidden /> Download CSV</button>
         </div>
       </div>

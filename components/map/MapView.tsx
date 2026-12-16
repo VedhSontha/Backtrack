@@ -11,6 +11,7 @@ import { Map3D, type Map3DHandle } from "./Map3D";
 import { MapList } from "./MapList";
 import { NodePanel } from "./NodePanel";
 import { Legend } from "./Legend";
+import { Segmented } from "@/components/ui/Segmented";
 
 function prefersList(): boolean {
   if (typeof window === "undefined") return false;
@@ -125,13 +126,19 @@ export function MapView({
               {minutes ? ` · about ${minutes} min to get back on track (rough estimate)` : ""}
             </p>
           </div>
-          <div className="flex rounded-xl bg-ink/5 p-1" role="group" aria-label="Before or after fixing it">
-            {[false, true].map((v) => (
-              <button key={String(v)} aria-pressed={after === v} onClick={() => setAfter(v)} className={`min-h-10 px-4 rounded-lg text-sm font-bold ${after === v ? "bg-mint text-ink" : ""}`}>
-                {v ? "After" : "Now"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Before or after fixing it"
+            options={[
+              { value: "now", label: "Now" },
+              { value: "after", label: "After" },
+            ]}
+            value={after ? "after" : "now"}
+            onChange={(v) => setAfter(v === "after")}
+            className="rounded-xl bg-ink/5 p-1"
+            itemClass="min-h-11 px-4 rounded-lg text-sm font-bold"
+            activeClass="bg-mint text-ink"
+            indicatorClass="bg-mint"
+          />
         </div>
       )}
 
@@ -142,10 +149,20 @@ export function MapView({
           <datalist id="map-concepts">{graph.nodes.map((n) => <option key={n.id} value={n.name} />)}</datalist>
           <button className="btn btn-soft">Find</button>
         </form>
-        <div className="flex rounded-xl bg-paper-2 p-1" role="group" aria-label="Map view">
-          <button aria-pressed={mode === "3d"} onClick={() => setView("3d")} className={`min-h-10 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 ${mode === "3d" ? "bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10" : "text-ink-2"}`}><Boxes size={16} aria-hidden /> 3D</button>
-          <button aria-pressed={mode === "list"} onClick={() => setView("list")} className={`min-h-10 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 ${mode === "list" ? "bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10" : "text-ink-2"}`}><List size={16} aria-hidden /> List</button>
-        </div>
+        <Segmented
+          label="Map view"
+          options={[
+            { value: "3d", label: <><Boxes size={16} aria-hidden /> 3D</> },
+            { value: "list", label: <><List size={16} aria-hidden /> List</> },
+          ]}
+          value={mode}
+          onChange={setView}
+          className="rounded-xl bg-paper-2 p-1"
+          itemClass="min-h-11 px-4 rounded-lg text-sm font-bold inline-flex items-center gap-1.5"
+          activeClass="bg-card text-ink shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
+          idleClass="text-ink-2"
+          indicatorClass="bg-card shadow-[0_1px_2px_#2a1f1a1f] ring-1 ring-ink/10"
+        />
         {mode === "3d" && <button className="grid place-items-center size-11 rounded-full bg-paper-2" onClick={() => handle.current?.fit()} aria-label="Show the whole map"><Maximize2 size={18} aria-hidden /></button>}
       </div>
 

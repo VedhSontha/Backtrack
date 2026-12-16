@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { X } from "lucide-react";
 import { forgetAll, forgetMemory } from "@/app/app/memory/actions";
+import { HoldButton } from "@/components/ui/HoldButton";
 
 export function ForgetButton({ id, label }: { id: string; label: string }) {
   const [pending, start] = useTransition();
@@ -16,8 +17,11 @@ export function ForgetButton({ id, label }: { id: string; label: string }) {
 export function ForgetAll() {
   const [pending, start] = useTransition();
   return (
-    <button className="btn btn-ghost btn-sm" disabled={pending} onClick={() => { if (confirm("Forget everything Backtrack remembers about you? Your maps and progress stay.")) start(() => forgetAll()); }}>
-      {pending ? "Forgetting…" : "Forget everything"}
-    </button>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <HoldButton className="btn btn-ghost btn-sm" disabled={pending} onConfirm={() => start(() => forgetAll())}>
+        {pending ? "Forgetting…" : "Hold to forget everything"}
+      </HoldButton>
+      <span className="text-sm text-muted">Your maps and progress stay.</span>
+    </div>
   );
 }

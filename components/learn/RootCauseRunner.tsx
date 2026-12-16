@@ -247,7 +247,7 @@ export function RootCauseRunner({
             {summary ? (
               summary({ state, attempts: log.map(({ nodeId, r }) => ({ nodeId, correct: r.correct, confidence: r.confidence })) })
             ) : state.root ? (
-              <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
+              <section className="reveal print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
                 <h2 id="root-h" className="font-display text-[clamp(34px,5vw,56px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Your root cause is</span>{name(state.root)}</h2>
                 <p className="mt-3 text-lg">
                   {state.root === target
@@ -265,17 +265,17 @@ export function RootCauseRunner({
                 )}
               </section>
             ) : out?.kind === "slip" ? (
-              <section className="print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
+              <section className="reveal print-card p-6 sm:p-8 rotate-[-0.4deg]" aria-labelledby="root-h">
                 <h2 id="root-h" className="font-display text-[clamp(30px,4.4vw,48px)] font-extrabold leading-none"><span className="block text-lg font-semibold text-muted tracking-normal mb-2">Most likely weak spot, not confirmed</span>{name(out.nodeId)}</h2>
                 <p className="mt-3 text-lg">You got one question on {name(out.nodeId)} wrong and the next one right, and everything Backtrack checked underneath it held up. That looks like a slip rather than a missing foundation. A short lesson is the quickest way to find out.</p>
               </section>
             ) : out?.kind === "unsure" ? (
-              <section className="card p-6" aria-labelledby="root-h">
+              <section className="reveal card p-6" aria-labelledby="root-h">
                 <h2 id="root-h" className="text-2xl font-extrabold">No gap found, but you weren&apos;t sure</h2>
                 <p className="mt-2">Every answer was right, but you weren&apos;t sure about {out.nodeIds.map(name).join(", ")}. That&apos;s uncertainty, not a weakness Backtrack can confirm. Explaining it in your own words is a quick way to check.</p>
               </section>
             ) : (
-              <section className="card p-6" aria-labelledby="root-h">
+              <section className="reveal card p-6" aria-labelledby="root-h">
                 <h2 id="root-h" className="text-2xl font-extrabold">No gap found</h2>
                 <p className="mt-2">You answered {name(target)} correctly and confidently. If it still feels hard, try Teach-Back to explain it in your own words.</p>
               </section>
