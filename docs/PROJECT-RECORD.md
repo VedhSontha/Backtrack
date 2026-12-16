@@ -68,7 +68,7 @@ This document has two parts.
 | Deadline | **Thu 17 Dec 2026, 11:45 PM PST = Fri 18 Dec 2026, 1:15 PM IST.** Aim to submit by noon IST Friday. |
 | Repo folder | `C:\Users\vedhr\CODES\Ryze hack` |
 | Git branch | `build/rootmap` (all work is here; **no remote yet**, nothing has been pushed) |
-| Last commit | `c2f835d` (15 Dec 2026): this record. The second-review fixes (section 16.3) are in the working tree, not committed yet |
+| Last commit | `45de17c` (16 Dec 2026): all review fixes (sections 16.3 and 16.4), then this record's update. Nothing uncommitted except five third-party skill folders in `.claude/skills/` |
 | Tests | **278 passing** across 27 test files (Vitest). Type-check and lint clean. Production build passes. |
 | Budget | **₹0.** Everything runs on free tiers: Google Gemini free API, Supabase free project, Vercel free hosting. |
 | Live status | **Not yet connected to a real database or AI.** Every screen has been checked in the browser with sample data; the live paths (sign-in, saving, AI generation) wait for `.env.local`. |
@@ -994,7 +994,7 @@ Read, in this order:
 
 | Thing | State |
 |---|---|
-| Branch / last commit | `build/rootmap` / `c2f835d` (second-review fixes uncommitted) |
+| Branch / last commit | `build/rootmap` / `45de17c` (all review fixes committed; not pushed: no remote yet) |
 | Remote | **None yet** |
 | Tests | 278 / 278 passing |
 | Type-check, lint | Clean |
