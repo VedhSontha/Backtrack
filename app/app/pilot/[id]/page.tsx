@@ -9,6 +9,7 @@ import { PilotControls } from "@/components/pilot/PilotControls";
 import { TestEditor } from "@/components/pilot/TestEditor";
 import { PilotResults } from "@/components/pilot/PilotResults";
 import type { MapNode } from "@/lib/graph/types";
+import { mapDraft } from "@/lib/pilot-draft";
 
 export const metadata: Metadata = { title: "Pilot" };
 // draftTests is a Gemini server action invoked from this page.
@@ -39,7 +40,8 @@ export default async function PilotDetail({ params }: { params: Promise<{ id: st
       </section>
       <section className="card p-6 grid gap-3" aria-labelledby="q-h">
         <h2 id="q-h" className="text-xl font-extrabold">Quizzes</h2>
-        <TestEditor pilotId={pilot.id} a={pilot.test_a} b={pilot.test_b} names={names} locked={pilot.status !== "draft"} />
+        <TestEditor pilotId={pilot.id} a={pilot.test_a} b={pilot.test_b} names={names} locked={pilot.status !== "draft"}
+          instant={pilot.status === "draft" ? mapDraft((map?.nodes ?? []) as MapNode[], pilot.id) : null} />
       </section>
     </div>
   );

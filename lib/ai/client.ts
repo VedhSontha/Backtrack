@@ -134,6 +134,7 @@ export async function callJSON<T>(opts: {
   cacheTtlH?: number;
   budget?: Budget;
   report?: Report;
+  repair?: (value: unknown) => unknown;
 }): Promise<T> {
   const budget = opts.budget ?? aiBudget();
   remaining(budget);
@@ -210,7 +211,13 @@ export async function callJSON<T>(opts: {
         } catch {
           parsed = undefined;
         }
-        const ok = opts.schema.safeParse(parsed);
+        let ok = opts.schema.safeParse(parsed);
+        if (!ok.success && opts.repair) {
+          const repaired = opts.schema.safeParse(opts.repair(parsed));
+          if (repaired.success) ok = repaired;
+          else console.warn("Map validation failed", parsed === undefined ? "invalid_json" :
+            ok.error.issues.slice(0, 4).map(i => ({ path: i.path.join("."), code: i.code })));
+        }
         if (ok.success) {
           if (opts.cacheKey) await d.store.cacheSet(opts.cacheKey, ok.data, opts.cacheTtlH ?? 24 * 7);
           return ok.data;

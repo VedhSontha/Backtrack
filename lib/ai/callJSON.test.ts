@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AIError, aiBudget, aiErrorResponse, callJSON, setAIDepsForTests, type AIDeps, type ModelReply } from "./client";
-import { DiagnosticSchema } from "./schemas";
+import { DiagnosticSchema, mapForNotes, repairMap } from "./schemas";
 
 const schema = z.object({ answer: z.number() });
 
@@ -61,6 +61,22 @@ const rateLimited = () => Object.assign(new Error("429"), { status: 429 });
 const base = { userId: "user-1", schema, system: "s", parts: [{ text: "q" }] };
 
 describe("callJSON", () => {
+  it("repairs map links before retrying, caches only the validated map and refuses ambiguous repairs", async () => {
+    const nodes = ["one","two","three"].map(id => ({ id, name: id, summary: id, pages: [1], fromNotes: true }));
+    const links = [{ source: "one", target: "two", strength: 1 }, { source: "two", target: "three", strength: 1 }];
+    const map = { title: "Test", nodes, links };
+    const broken = { ...map, links: [...links, links[0], { source: "three", target: "one", strength: 0.1 }] };
+    const f = makeDeps([{ text: JSON.stringify(broken) }]);
+    setAIDepsForTests(f.deps);
+    const args = { ...base, schema: mapForNotes("[page 1]"), repair: repairMap, cacheKey: "map" };
+    await expect(callJSON(args)).resolves.toEqual(map);
+    expect(f.calls()).toBe(1);
+    expect(await f.deps.store.cacheGet("map")).toEqual(map);
+    for (const bad of [{ ...map, nodes: [...nodes, nodes[0]] }, { ...map, links: [links[0]] },
+      { ...broken, nodes: nodes.map(n => ({ ...n, pages: [2] })) }]) {
+      expect(args.schema.safeParse(repairMap(bad)).success).toBe(false);
+    }
+  });
   beforeEach(() => setAIDepsForTests(null));
   afterEach(() => {
     vi.useRealTimers();

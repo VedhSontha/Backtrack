@@ -11,7 +11,7 @@ function pagesIn(notes: string) {
   return (page: number) => page > 0 && pages.has(page);
 }
 
-export const MapSchema = z.object({
+const MapFields = z.object({
   title: text(80),
   nodes: z
     .array(
@@ -34,7 +34,19 @@ export const MapSchema = z.object({
       }),
     )
     .max(120),
-}).superRefine((map, ctx) => {
+});
+
+// Repair only well-typed graphs. Never merge concepts or manufacture edges.
+// The caller runs mapForNotes again before using or caching this candidate.
+export function repairMap(value: unknown) {
+  const parsed = MapFields.safeParse(value);
+  if (!parsed.success) return value;
+  const graph = sanitizeGraph(parsed.data);
+  if (graph.nodes.length !== parsed.data.nodes.length) return value;
+  return { ...parsed.data, links: graph.links };
+}
+
+export const MapSchema = MapFields.superRefine((map, ctx) => {
   // Reject relationships that the graph renderer would otherwise have to drop or repair.
   const graph = sanitizeGraph(map);
   if (graph.nodes.length !== map.nodes.length) ctx.addIssue({ code: "custom", path: ["nodes"], message: "Use a unique id for each concept." });

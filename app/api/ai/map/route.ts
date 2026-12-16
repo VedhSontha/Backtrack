@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { aiBudget, aiErrorResponse, callJSON } from "@/lib/ai/client";
-import { mapForNotes } from "@/lib/ai/schemas";
+import { mapForNotes, repairMap } from "@/lib/ai/schemas";
 import { MAP_SYSTEM, mapUserText } from "@/lib/ai/prompts/map";
 
 export const maxDuration = 300;
@@ -37,6 +37,7 @@ export async function POST(req: Request) {
         report,
         userId: user.id,
         schema: mapForNotes(capped),
+        repair: repairMap,
         system: MAP_SYSTEM,
         parts: [{ text: mapUserText(capped) }],
         cacheKey: `map:v1:${hash}`,

@@ -33,7 +33,7 @@ export async function createPilot(form: FormData): Promise<void> {
 }
 
 /** Drafts two matched 6-question tests from the map. The organiser reviews and edits them before opening. */
-export async function draftTests(pilotId: string): Promise<{ error?: string }> {
+export async function draftTests(pilotId: string): Promise<{ error: string } | { a: PilotMCQ[]; b: PilotMCQ[] }> {
   const budget = aiBudget(undefined, true);
   const user = await requireUser("/app/pilot");
   const supabase = await createServerSupabase();
@@ -57,9 +57,10 @@ export async function draftTests(pilotId: string): Promise<{ error?: string }> {
     // Spread the right answers over A–D: a draft often puts them first, and participants would spot it.
     const test_a: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a })), `${pilotId}:a`);
     const test_b: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b })), `${pilotId}:b`);
-    await supabase.from("pilots").update({ test_a, test_b }).eq("id", pilotId);
+    const { data: saved, error } = await supabase.from("pilots").update({ test_a, test_b }).eq("id", pilotId).eq("status", "draft").select("id").maybeSingle();
+    if (error || !saved) return { error: "Couldn't save. Check that the pilot is still a draft." };
     revalidatePath(`/app/pilot/${pilotId}`);
-    return {};
+    return { a: test_a, b: test_b };
   } catch (e) {
     return { error: e instanceof AIError ? e.userMessage : "Couldn't draft the tests. Try again." };
   }
@@ -75,8 +76,8 @@ export async function saveTests(pilotId: string, a: PilotMCQ[], b: PilotMCQ[]): 
   if (!parsed.success) return { error: "Every question needs a prompt, at least 2 options and a correct answer." };
   if (parsed.data.a.length !== parsed.data.b.length) return { error: "Tests A and B need the same number of questions." };
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("pilots").update({ test_a: parsed.data.a, test_b: parsed.data.b }).eq("id", pilotId).eq("status", "draft");
-  if (error) return { error: "Couldn't save." };
+  const { data: saved, error } = await supabase.from("pilots").update({ test_a: parsed.data.a, test_b: parsed.data.b }).eq("id", pilotId).eq("status", "draft").select("id").maybeSingle();
+  if (error || !saved) return { error: "Couldn't save. Check that the pilot is still a draft." };
   revalidatePath(`/app/pilot/${pilotId}`);
   return {};
 }
