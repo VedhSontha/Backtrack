@@ -1,4 +1,4 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
@@ -13,7 +13,7 @@ const Body = z.object({ mapId: z.uuid(), nodeId: z.string().max(60), round: z.nu
 
 /** Two diagnostic questions (main + follow-up) on one concept, plus this student's past misconceptions there. */
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal);
+  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const ctx = await loadNodeContext(mapId, nodeId);
   if (!ctx) return NextResponse.json({ error: "Concept not found." }, { status: 404 });
 
-  return progressResponse(req, async (report) => {
+  return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
       // Cached per concept and round, so retrying a run soon after gets the same questions, and a new round gets fresh ones.
       const out = await callJSON({

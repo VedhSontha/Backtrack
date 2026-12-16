@@ -2,6 +2,7 @@
 
 import { postAI, type AIPhase } from "@/lib/ai/progress";
 import { AIWait } from "@/components/ui/AIWait";
+import { StudyBackup } from "@/components/learn/StudyBackup";
 
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useRef, useState } from "react";
@@ -154,6 +155,7 @@ export function TeachBack({ mapId, nodeId, nodeName, target, call: callOverride,
         <div ref={endRef} />
       </div>
       {error && <p role="alert" className="rounded-xl bg-m-gap/10 text-[#8a2443] px-4 py-3 font-semibold">{error}</p>}
+      {error && persist && <StudyBackup mapId={mapId} nodeId={nodeId} mode="teachback" />}
 
       <form onSubmit={send} className="grid gap-2">
         <label htmlFor="tb-input" className="font-semibold">Your explanation</label>

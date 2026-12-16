@@ -1,4 +1,5 @@
 import "server-only";
+import { FREE_MODEL, openRouter } from "./openrouter";
 import { setTimeout as delay } from "node:timers/promises";
 import { GoogleGenAI, FinishReason } from "@google/genai";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -9,16 +10,20 @@ let ai: GoogleGenAI | null = null;
 
 export function liveDeps(): AIDeps {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw Object.assign(new Error("GEMINI_API_KEY is not set in .env.local"), { status: 500 });
-  ai ??= new GoogleGenAI({ apiKey: key });
+  const backup = process.env.OPENROUTER_API_KEY?.trim();
+  const gemini = key ? (ai ??= new GoogleGenAI({ apiKey: key })) : null;
   const admin = createAdminSupabase();
 
   return {
-    models: modelChain(process.env),
-    async generate({ model, system, parts, jsonSchema, signal, timeoutMs }) {
+    models: gemini ? modelChain(process.env) : [],
+    backup: backup ? FREE_MODEL : undefined,
+    async generate(req) {
+      if (req.model === FREE_MODEL && backup) return openRouter(req, backup);
+      if (!gemini) throw new Error("Gemini unavailable");
+      const { model, system, parts, jsonSchema, signal, timeoutMs } = req;
       let res;
       try {
-        res = await ai!.models.generateContent({
+        res = await gemini.models.generateContent({
           model,
           contents: [
             {
@@ -42,7 +47,8 @@ export function liveDeps(): AIDeps {
         throw e;
       }
       const finish = res.candidates?.[0]?.finishReason;
-      const blocked = Boolean(res.promptFeedback?.blockReason) || finish === FinishReason.SAFETY || finish === FinishReason.PROHIBITED_CONTENT;
+      const blocked = Boolean(res.promptFeedback?.blockReason) || /^(SAFETY|BLOCKLIST|PROHIBITED_CONTENT|SPII|IMAGE_SAFETY|RECITATION)$/.test(finish ?? "");
+      if (finish === FinishReason.MAX_TOKENS) return { text: undefined };
       return { text: res.text, blocked };
     },
     store: {

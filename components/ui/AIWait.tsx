@@ -9,7 +9,11 @@ const messages: Partial<Record<AIPhase, string>> = {
   cached: "Found a matching result.",
   checking: "Checking the response…",
   correcting: "The answer needs a correction. Asking again…",
-  busy: "The model is busy or slow. Retrying automatically…",
+  busy: "The model is overloaded. Trying another request…",
+  rate: "The provider is rate limiting requests. Retrying…",
+  timeout: "That request timed out. Trying again…",
+  backup: "Trying the free NVIDIA model through OpenRouter…",
+  local: "Building a starter map from your notes…",
   fallback: "Switching to another available model…",
   saving: "Saving your concept map…",
 };

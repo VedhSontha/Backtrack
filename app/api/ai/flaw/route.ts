@@ -1,4 +1,4 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
@@ -22,14 +22,14 @@ type Fix = { id: string; text: string; misconceptionTag: string; misconception: 
  * (flaw_rounds is service-role only) and never sent to the browser until grading.
  */
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal);
+  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad request." }, { status: 400 });
   const admin = createAdminSupabase();
 
-  return progressResponse(req, async (report) => {
+  return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
       if (parsed.data.mode === "create") {
         const ctx = await loadNodeContext(parsed.data.mapId, parsed.data.nodeId);

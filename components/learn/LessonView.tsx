@@ -2,6 +2,7 @@
 
 import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
 import { AIWait } from "@/components/ui/AIWait";
+import { StudyBackup } from "@/components/learn/StudyBackup";
 
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
@@ -64,6 +65,7 @@ export function LessonView({ mapId, nodeId, nodeName, target, load = fetchLesson
       <div role="alert" className="card p-6 grid gap-3 max-w-2xl">
         <p className="font-semibold">{error}</p>
         <button className="btn btn-soft justify-self-start" onClick={() => { setProgress(undefined); setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+        {persist && <StudyBackup mapId={mapId} nodeId={nodeId} mode="lesson" />}
       </div>
     );
   if (!lesson)

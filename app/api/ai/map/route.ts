@@ -1,19 +1,20 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { aiBudget, aiErrorResponse, callJSON } from "@/lib/ai/client";
+import { starterMap } from "@/lib/ai/starter";
+import { AIError, aiBudget, aiErrorResponse, callJSON } from "@/lib/ai/client";
 import { mapForNotes, repairMap } from "@/lib/ai/schemas";
 import { MAP_SYSTEM, mapUserText } from "@/lib/ai/prompts/map";
 
 export const maxDuration = 300;
 
-const Body = z.object({ subjectId: z.uuid() });
+const Body = z.object({ subjectId: z.uuid(), starter: z.boolean().default(false) });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal, true);
+  const budget = aiBudget(req.signal, true, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -30,9 +31,10 @@ export async function POST(req: Request) {
   const capped = notes.slice(0, 150_000);
   const hash = createHash("sha256").update(capped).digest("hex");
 
-  return progressResponse(req, async (report) => {
+  return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
-      const out = await callJSON({
+      let reason: string | undefined;
+      const generated = parsed.data.starter ? null : await callJSON({
         budget,
         report,
         userId: user.id,
@@ -42,8 +44,14 @@ export async function POST(req: Request) {
         parts: [{ text: mapUserText(capped) }],
         cacheKey: `map:v1:${hash}`,
         cacheTtlH: 24 * 30,
+      }).catch((e: unknown) => {
+        if (!(e instanceof AIError) || ["blocked", "cancelled", "pending"].includes(e.code)) throw e;
+        reason = e.code;
+        return null;
       });
-
+      if (!generated) report("local");
+      const out = generated ?? starterMap(capped, subject.name);
+      if (!out) return NextResponse.json({ error: "Too little readable text for a starter map. Paste notes with at least three topics.", code: reason ?? "sparse" }, { status: 422 });
       report("saving");
       // The validated graph already has safe, unique ids and a complete set of valid edges.
       const nodes = out.nodes.map((n) => ({ ...n, pages: [...new Set(n.pages)] }));
@@ -53,7 +61,7 @@ export async function POST(req: Request) {
         .select("id")
         .single();
       if (error) throw error;
-      return NextResponse.json({ id: map.id, nodes: nodes.length });
+      return NextResponse.json({ id: map.id, nodes: nodes.length, starter: !generated, reason });
     } catch (e) {
       const { body, status } = aiErrorResponse(e);
       return NextResponse.json(body, { status });

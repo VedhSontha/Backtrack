@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { loadMap } from "@/lib/db/maps";
+import { BackupChoice } from "@/components/ui/BackupChoice";
 import { MapView } from "@/components/map/MapView";
 
 export const metadata: Metadata = { title: "Concept map" };
@@ -32,6 +33,10 @@ export default async function MapPage({ params, searchParams }: { params: Promis
       </Link>
       <h1 className="text-[clamp(28px,4vw,44px)] font-extrabold">{map.title}</h1>
       <p className="text-muted mb-5">{map.nodes.length} concepts · built from your notes</p>
+      {map.title.startsWith("Starter map · ") && <p role="status" className="card p-4 mb-3">
+        Built without AI. Links show mentions in your notes, so treat prerequisites and diagnoses as tentative. Rebuild from the subject page for an AI map.
+      </p>}
+      <div className="mb-3"><BackupChoice /></div>
       <MapView
         mapId={map.id}
         subjectId={map.subject_id}

@@ -1,4 +1,4 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
@@ -17,7 +17,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal);
+  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const ctx = await loadNodeContext(parsed.data.mapId, parsed.data.nodeId);
   if (!ctx) return NextResponse.json({ error: "Concept not found." }, { status: 404 });
 
-  return progressResponse(req, async (notify) => {
+  return aiResponse(req, user.id, parsed.data, async (notify) => {
     try {
       if (parsed.data.finish) {
         const report = await callJSON({ budget, report: notify, userId: user.id, schema: reportForNotes(ctx.pageText), system: TEACH_REPORT_SYSTEM, parts: [{ text: teachUserText(ctx, turns) }] });

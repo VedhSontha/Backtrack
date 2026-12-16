@@ -1,5 +1,8 @@
 "use client";
 
+import { BackupChoice } from "@/components/ui/BackupChoice";
+
+import { backupAllowed } from "@/lib/ai/progress";
 import { AIWait } from "@/components/ui/AIWait";
 
 import { useState, useTransition } from "react";
@@ -30,12 +33,12 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
   const draft = () => start(async () => {
     setMsg(null);
     try {
-      const result = await draftTests(pilotId);
+      const result = await draftTests(pilotId, backupAllowed());
       if ("error" in result) {
-        if (!ta.length && instant) {
+        if (!ta.length && instant && result.code && !["pending","save","blocked"].includes(result.code)) {
           setA(instant.a);
           setB(instant.b);
-          setMsg("AI drafting failed. These editable questions use your map’s definitions. Review and save them before opening.");
+          setMsg(result.error + " These editable questions use your map’s definitions. Review and save them before opening.");
         } else setMsg(result.error);
         return;
       }
@@ -51,6 +54,7 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
     return (
       <div className="grid gap-3">
         <p className="text-muted">Backtrack drafts two matched 6-question quizzes from your map (same ideas, different questions). You can edit both before opening.</p>
+        <BackupChoice />
         <div className="flex flex-wrap gap-2">
           <button className="btn btn-primary" disabled={pending || locked} onClick={draft}>
             <Sparkles size={18} aria-hidden /> {pending ? "Drafting…" : "Draft with AI"}
@@ -84,6 +88,7 @@ export function TestEditor({ pilotId, a, b, names, locked, instant }: { pilotId:
 
   return (
     <div className="grid gap-4">
+      <BackupChoice />
       {msg && <p role="status" className="font-semibold">{msg}</p>}
       <div className="grid md:grid-cols-2 gap-4">
         <div className="grid gap-3 content-start"><h3 className="font-extrabold">Quiz A (before)</h3>{ta.map((q, i) => <QEdit key={q.id} q={q} nodeName={names[q.nodeId] ?? q.nodeId} onChange={(n) => setA(ta.map((x, k) => (k === i ? n : x)))} />)}</div>

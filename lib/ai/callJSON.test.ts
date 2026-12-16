@@ -120,7 +120,8 @@ describe("callJSON", () => {
     const wait = vi.spyOn(f.deps, "sleep");
     vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(0.5);
     setAIDepsForTests(f.deps);
-    await expect(callJSON(base)).rejects.toMatchObject({ code: "busy" });
+    // A per-minute limit is reported as "too many requests", not as a busy model.
+    await expect(callJSON(base)).rejects.toMatchObject({ code: "rate" });
     expect(f.calls()).toBe(3);
     expect(wait.mock.calls.map(([ms]) => ms)).toEqual([500, 1500]);
     expect(f.usage.get("user-1")).toBe(1);
@@ -278,7 +279,7 @@ describe("callJSON", () => {
     setAIDepsForTests(f.deps);
     const budget = aiBudget(undefined, true);
     vi.advanceTimersByTime(269_000);
-    const result = expect(callJSON({ ...base, budget })).rejects.toMatchObject({ code: "busy" });
+    const result = expect(callJSON({ ...base, budget })).rejects.toMatchObject({ code: "timeout" });
     await vi.advanceTimersByTimeAsync(1_000);
     await result;
     expect(requests).toHaveBeenCalledOnce();
@@ -312,7 +313,7 @@ describe("callJSON", () => {
     const result = callJSON({ ...base, budget: aiBudget(controller.signal) });
     await vi.advanceTimersByTimeAsync(1);
     controller.abort();
-    await expect(result).rejects.toMatchObject({ code: "busy" });
+    await expect(result).rejects.toMatchObject({ code: "cancelled" });
     expect(requests).toHaveBeenCalledOnce();
     expect(requests.mock.calls[0][0].signal.aborted).toBe(true);
     expect(vi.getTimerCount()).toBe(0);

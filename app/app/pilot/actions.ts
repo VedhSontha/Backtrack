@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth";
+import { operationKey, once } from "@/lib/ai/once";
 import { aiBudget, AIError, callJSON } from "@/lib/ai/client";
 import { pilotForConcepts } from "@/lib/ai/schemas";
 import { PILOT_TESTS_SYSTEM, pilotUserText } from "@/lib/ai/prompts/pilot";
@@ -33,8 +34,8 @@ export async function createPilot(form: FormData): Promise<void> {
 }
 
 /** Drafts two matched 6-question tests from the map. The organiser reviews and edits them before opening. */
-export async function draftTests(pilotId: string): Promise<{ error: string } | { a: PilotMCQ[]; b: PilotMCQ[] }> {
-  const budget = aiBudget(undefined, true);
+export async function draftTests(pilotId: string, backup = false): Promise<{ error: string; code?: string } | { a: PilotMCQ[]; b: PilotMCQ[] }> {
+  const budget = aiBudget(undefined, true, backup === true);
   const user = await requireUser("/app/pilot");
   const supabase = await createServerSupabase();
   const { data: pilot } = await supabase.from("pilots").select("id, map_id, title, status").eq("id", pilotId).maybeSingle();
@@ -46,23 +47,25 @@ export async function draftTests(pilotId: string): Promise<{ error: string } | {
   const { data: mats } = await supabase.from("materials").select("text").eq("subject_id", m.subject_id).order("created_at");
   const notes = (mats ?? []).map((x) => x.text).join("\n\n").slice(0, 20000);
   try {
-    const out = await callJSON({
-      budget,
-      userId: user.id,
-      schema: pilotForConcepts(new Set(m.nodes.map((n) => n.id))),
-      system: PILOT_TESTS_SYSTEM,
-      parts: [{ text: pilotUserText(pilot.title, m.nodes.map((n) => ({ ...n, depth: d[n.id] ?? 0 })), notes) }],
+    return await once(operationKey(user.id, "pilot", [pilot.id, backup === true]), async () => {
+      const out = await callJSON({
+        budget,
+        userId: user.id,
+        schema: pilotForConcepts(new Set(m.nodes.map((n) => n.id))),
+        system: PILOT_TESTS_SYSTEM,
+        parts: [{ text: pilotUserText(pilot.title, m.nodes.map((n) => ({ ...n, depth: d[n.id] ?? 0 })), notes) }],
+      });
+      const pairs = out.pairs;
+      // Spread the right answers over A–D: a draft often puts them first, and participants would spot it.
+      const test_a: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a })), `${pilotId}:a`);
+      const test_b: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b })), `${pilotId}:b`);
+      const { data: saved, error } = await supabase.from("pilots").update({ test_a, test_b }).eq("id", pilotId).eq("status", "draft").select("id").maybeSingle();
+      if (error || !saved) return { error: "Couldn't save. Check that the pilot is still a draft." };
+      revalidatePath(`/app/pilot/${pilotId}`);
+      return { a: test_a, b: test_b };
     });
-    const pairs = out.pairs;
-    // Spread the right answers over A–D: a draft often puts them first, and participants would spot it.
-    const test_a: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `a${i + 1}`, nodeId: p.nodeId, ...p.a })), `${pilotId}:a`);
-    const test_b: PilotMCQ[] = shuffleQuiz(pairs.map((p, i) => ({ id: `b${i + 1}`, nodeId: p.nodeId, ...p.b })), `${pilotId}:b`);
-    const { data: saved, error } = await supabase.from("pilots").update({ test_a, test_b }).eq("id", pilotId).eq("status", "draft").select("id").maybeSingle();
-    if (error || !saved) return { error: "Couldn't save. Check that the pilot is still a draft." };
-    revalidatePath(`/app/pilot/${pilotId}`);
-    return { a: test_a, b: test_b };
   } catch (e) {
-    return { error: e instanceof AIError ? e.userMessage : "Couldn't draft the tests. Try again." };
+    return { error: e instanceof AIError ? e.userMessage : "Couldn't draft the tests. Try again.", code: e instanceof AIError ? e.code : "save" };
   }
 }
 

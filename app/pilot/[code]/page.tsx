@@ -1,3 +1,4 @@
+import { BackupChoice } from "@/components/ui/BackupChoice";
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { Wordmark } from "@/components/brand/Logo";
@@ -49,10 +50,11 @@ export default async function PilotPage({ params, searchParams }: { params: Prom
           <ul className="list-disc pl-5 grid gap-1 text-muted">
             <li>About 25 minutes: a short quiz, a diagnosis, a lesson, explaining it back, and a second quiz.</li>
             <li>You&apos;ll be shown as an anonymous label (like P3). Don&apos;t type your name anywhere.</li>
-            <li>Your answers are sent to Google&apos;s Gemini AI to be marked and explained.</li>
+            <li>Google Gemini processes explanations and study material. The before and after quizzes are scored without AI.</li>
             <li>The lessons use study notes shared by the person running this study. You get your own private copy for the session.</li>
             <li>Results are reported honestly, including if Backtrack didn&apos;t help.</li>
           </ul>
+          <BackupChoice />
           {error && <p role="alert" className="font-semibold text-[#8a2443]">Couldn&apos;t start a guest session. Try again in a moment.</p>}
           <button className="btn btn-primary justify-self-start">I understand, start</button>
         </form>

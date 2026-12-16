@@ -17,6 +17,7 @@ import { saveNodeResult, saveSession } from "@/app/app/map/[id]/learn-actions";
 import { createTodos } from "@/app/app/planner/actions";
 import { Map3D, type Map3DHandle } from "@/components/map/Map3D";
 import { AIWait } from "@/components/ui/AIWait";
+import { StudyBackup } from "@/components/learn/StudyBackup";
 import { QuestionCard, type QuestionResult } from "./QuestionCard";
 import { NextStepBar } from "./NextStepBar";
 
@@ -242,6 +243,7 @@ export function RootCauseRunner({
                 <button className="btn btn-soft btn-sm" onClick={() => { setProgress(undefined); setError(null); setRetry((r) => r + 1); }}>Try again</button>
               </div>
             )}
+            {error?.id === step.nodeId && !demoActions && <StudyBackup mapId={mapId} nodeId={step.nodeId} mode="diagnostic" />}
             {!diag[step.nodeId] ? (
               error?.id !== step.nodeId && (
                 <AIWait phase={progress} label={`Getting a question on ${name(step.nodeId)}…`} />

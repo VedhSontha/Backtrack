@@ -1,4 +1,4 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { NextResponse } from "next/server";
 import { validCites } from "@/lib/pdf/pages";
 import { z } from "zod";
@@ -13,7 +13,7 @@ export const maxDuration = 300;
 const Body = z.object({ mapId: z.uuid(), nodeId: z.string().max(60) });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal);
+  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const ctx = await loadNodeContext(parsed.data.mapId, parsed.data.nodeId);
   if (!ctx) return NextResponse.json({ error: "Concept not found." }, { status: 404 });
 
-  return progressResponse(req, async (report) => {
+  return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
       const out = await callJSON({
         budget,

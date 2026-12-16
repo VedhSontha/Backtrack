@@ -2,6 +2,7 @@
 
 import { postAI, type AIPhase, type Report } from "@/lib/ai/progress";
 import { AIWait } from "@/components/ui/AIWait";
+import { StudyBackup } from "@/components/learn/StudyBackup";
 
 import { SaveNotice, useSave } from "./SaveNotice";
 import { useEffect, useState } from "react";
@@ -82,6 +83,7 @@ export function ReviewRunner({ due, load = fetchReview, persist = true }: { due:
         <div role="alert" className="card p-5 grid gap-3">
           <p className="font-semibold">{error}</p>
           <button className="btn btn-soft btn-sm justify-self-start" onClick={() => { setProgress(undefined); setError(null); setAttempt((a) => a + 1); }}><RotateCcw size={16} aria-hidden /> Try again</button>
+          {persist && <StudyBackup mapId={current.mapId} nodeId={current.nodeId} mode="review" />}
         </div>
       ) : question ? (
         <QuestionCard key={`${current.nodeId}:${i}`} label={`${current.name} · quick check`} question={question} onDone={onDone} />

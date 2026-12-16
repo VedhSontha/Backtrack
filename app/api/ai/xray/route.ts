@@ -1,4 +1,4 @@
-import { progressResponse } from "@/lib/ai/progress";
+import { aiResponse } from "@/lib/ai/once";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
@@ -15,7 +15,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
-  const budget = aiBudget(req.signal);
+  const budget = aiBudget(req.signal, false, req.headers.get("x-backtrack-backup") === "yes");
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     concepts = ((data?.nodes ?? []) as MapNode[]).map((n) => ({ id: n.id, name: n.name }));
   }
 
-  return progressResponse(req, async (report) => {
+  return aiResponse(req, user.id, parsed.data, async (report) => {
     try {
       const out = await callJSON({
         budget,

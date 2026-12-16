@@ -1,5 +1,7 @@
 "use client";
 
+import { BackupChoice } from "@/components/ui/BackupChoice";
+
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ClipboardPaste, FileText, Network, Trash2, Upload } from "lucide-react";
@@ -86,11 +88,11 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
     });
   }
 
-  async function build() {
+  async function build(starter = false) {
     setError(null);
-    setBuilding("preparing");
+    setBuilding(starter ? "local" : "preparing");
     try {
-      const res = await postAI("/api/ai/map", { subjectId }, setBuilding);
+      const res = await postAI("/api/ai/map", { subjectId, starter }, setBuilding);
       const body = await res.json();
       if (!res.ok) {
         setBuilding(null);
@@ -123,8 +125,9 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         <input disabled={uploading || !!building} ref={fileRef} type="file" accept="application/pdf,.pdf" multiple className="sr-only" onChange={(e) => e.target.files && handleFiles(e.target.files)} aria-label="Choose PDF files" />
       </div>
       <p className="text-xs text-muted">
-        Your notes are sent to Google&apos;s free Gemini AI to build the map. Free-tier data may be used by Google to improve its products, so don&apos;t upload anything private. Your files are never shared with other students.
+        AI maps send note text to Google Gemini. Starter maps use your saved notes without contacting an AI provider. Free-tier data may be used by Google to improve its products, so don&apos;t upload anything private. Your files are never shared with other students.
       </p>
+      <BackupChoice />
 
       {status && <p role="status" className="text-sm font-semibold">{status}</p>}
       {pagesRead && <progress className="w-full accent-mint-dark" aria-label="PDF pages read" value={pagesRead.count} max={pagesRead.total} />}
@@ -154,9 +157,12 @@ export function MaterialsPanel({ subjectId, materials, hasMap }: { subjectId: st
         </div>
       ) : (
         materials.length > 0 && (
-          <button className={`btn ${hasMap ? "btn-ghost" : "btn-primary"}`} onClick={build} disabled={pending || uploading}>
+          <div className="flex flex-wrap gap-2">
+          <button className={`btn ${hasMap ? "btn-ghost" : "btn-primary"}`} onClick={() => build()} disabled={pending || uploading}>
             <Network size={18} aria-hidden /> {hasMap ? "Rebuild map from notes" : "Build my concept map"}
           </button>
+          <button className="btn btn-soft" onClick={() => build(true)} disabled={pending || uploading}>Starter map without AI</button>
+          </div>
         )
       )}
 

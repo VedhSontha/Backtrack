@@ -3,11 +3,15 @@ import { forGemini } from "./schema-fit";
 import type { AIPhase, Report } from "./progress";
 
 export type AIPart = { text: string } | { image: { base64: string; mediaType: string } };
-export type AIErrorCode = "blocked" | "invalid" | "busy" | "limit" | "quota" | "api";
+export type AIErrorCode = "blocked" | "invalid" | "busy" | "limit" | "quota" | "api" | "timeout" | "rate" | "cancelled" | "pending";
 
 const MESSAGES: Record<AIErrorCode, string> = {
   blocked: "The AI declined to answer that one. Try rewording it.",
-  invalid: "The AI gave a muddled answer. Try again.",
+  invalid: "The AI returned an incomplete or inconsistent answer. Try again.",
+  timeout: "The AI took too long to respond. Try again.",
+  rate: "Too many AI requests at once. Wait a minute before retrying.",
+  cancelled: "The request was cancelled.",
+  pending: "This request is already running. Check the original tab before retrying.",
   busy: "The free AI is busy right now. Wait a minute and try again.",
   limit: "You've reached today's AI limit. It resets tomorrow; everything you've made is saved.",
   quota: "Today's free AI allowance is used up. It resets once a day, and everything you've made is saved.",
@@ -30,6 +34,7 @@ export type GenerateRequest = { model: string; system: string; parts: AIPart[]; 
 export interface AIDeps {
   /** Models to try in order. Each has its own daily quota, so falling back multiplies the free allowance. */
   models: string[];
+  backup?: string;
   /** Throws `{ status: 429, daily: true }` when a model is out of its daily quota, `{ status: 503 | 429 }` when it's busy. */
   generate(req: GenerateRequest): Promise<ModelReply>;
   store: {
@@ -73,14 +78,15 @@ function limitFor(guest: boolean) {
 }
 
 // Start the clock at route entry. Leave 30 seconds for persistence and returning the response.
-export function aiBudget(signal?: AbortSignal, large = false) {
-  return { deadline: Date.now() + 270_000, attemptMs: large ? 60_000 : 40_000, signal };
+export function aiBudget(signal?: AbortSignal, large = false, allowBackup = false) {
+  return { deadline: Date.now() + 270_000, attemptMs: large ? 60_000 : 40_000, signal, allowBackup };
 }
 type Budget = ReturnType<typeof aiBudget>;
 
 function remaining(budget: Budget) {
   const ms = budget.deadline - Date.now();
-  if (budget.signal?.aborted || ms <= 0) throw new AIError("busy");
+  if (budget.signal?.aborted) throw new AIError("cancelled");
+  if (ms <= 0) throw new AIError("timeout");
   return ms;
 }
 
@@ -92,7 +98,7 @@ async function generate(d: AIDeps, budget: Budget, request: Omit<GenerateRequest
   const timer = setTimeout(cancel, timeoutMs);
   budget.signal?.addEventListener("abort", cancel, { once: true });
   const expired = new Promise<never>((_, reject) => {
-    controller.signal.addEventListener("abort", () => reject(new AIError("busy")), { once: true });
+    controller.signal.addEventListener("abort", () => reject(new AIError("timeout")), { once: true });
   });
   try {
     return await Promise.race([expired, d.generate({ ...request, timeoutMs, signal: controller.signal })]);
@@ -116,10 +122,10 @@ function failure(model: string, e: unknown) {
     return "quota";
   }
   const timeout = err?.status === 408 || err?.status === 504 || err?.name === "TimeoutError" ||
-    err?.name === "AbortError" || (e instanceof AIError && e.code === "busy");
+    err?.name === "AbortError" || (e instanceof AIError && e.code === "timeout");
   if (timeout || TRANSIENT.has(err?.status ?? 0) || e instanceof TypeError) {
     coolingUntil.set(model, Date.now() + (timeout ? 300_000 : 30_000));
-    return "busy";
+    return timeout ? "timeout" : err?.status === 429 ? "rate" : e instanceof TypeError ? "network" : "busy";
   }
   return "api";
 }
@@ -151,8 +157,10 @@ export async function callJSON<T>(opts: {
     }
   }
 
-  const chain = d.models.filter((m) => (outOfQuota.get(m) ?? 0) <= Date.now());
-  if (!chain.length) throw new AIError(d.models.length ? "quota" : "api");
+  const models = [...d.models];
+  if (d.backup && budget.allowBackup) models.splice(1, 0, d.backup);
+  const chain = models.filter((m) => (outOfQuota.get(m) ?? 0) <= Date.now());
+  if (!chain.length) throw new AIError(models.length ? "quota" : "api");
   remaining(budget);
   const used = await d.store.bump(opts.userId);
   if (used > limitFor(await d.store.isGuest(opts.userId))) throw new AIError("limit");
@@ -161,6 +169,9 @@ export async function callJSON<T>(opts: {
   let correction = "";
   let phase: AIPhase = "generating";
   let failed = false;
+  let transient: AIErrorCode = "busy";
+  // Keep a provider outage from occupying the whole serverless function.
+  if (opts.budget) budget.deadline = Math.min(budget.deadline, Date.now() + (budget.attemptMs > 40_000 ? 105_000 : 75_000));
   let pending = readyFirst(chain);
   // Two extra calls per operation, shared between corrections and retries across all models.
   let extras = 2;
@@ -170,7 +181,7 @@ export async function callJSON<T>(opts: {
       if (!extras) break;
       // Equal jitter, with a one-second cap on the first retry and two on the second.
       const delay = Math.round(500 * 2 ** (round - 1) * (1 + Math.random()));
-      if (remaining(budget) <= delay) throw new AIError("busy");
+      if (remaining(budget) <= delay) throw new AIError(transient);
       try {
         await d.sleep(delay, budget.signal);
       } catch (e) {
@@ -182,22 +193,27 @@ export async function callJSON<T>(opts: {
 
     const retry: string[] = [];
     for (const model of pending) {
-      if (round > 0 && !extras) throw new AIError("busy");
+      if (round > 0 && !extras) throw new AIError(transient);
       if (round > 0) extras--;
       for (;;) {
         const system = correction
           ? `${opts.system}\n\nRegenerate the complete JSON response. Fix these validation errors:\n${correction}`
           : opts.system;
         let reply: ModelReply;
-        opts.report?.(phase);
+        opts.report?.(model === d.backup ? "backup" : phase);
         try {
           reply = await generate(d, budget, { model, system, parts: opts.parts, jsonSchema });
         } catch (e) {
           remaining(budget);
           const problem = failure(model, e);
-          phase = problem === "busy" ? "busy" : "fallback";
-          if (problem === "busy") retry.push(model);
+          if (!testDeps) console.warn("AI attempt failed", { model, reason: problem });
+          phase = "fallback";
           if (problem === "api") failed = true;
+          else if (problem !== "quota") {
+            transient = problem === "network" ? "api" : problem;
+            phase = problem === "timeout" ? "timeout" : problem === "rate" ? "rate" : "busy";
+            retry.push(model);
+          }
           break; // Try the next available model before waiting on a busy one.
         }
 
@@ -223,7 +239,9 @@ export async function callJSON<T>(opts: {
           return ok.data;
         }
         correction = parsed === undefined ? "Return a complete, valid JSON object without markdown." : feedback(ok.error);
+        if (!testDeps) console.warn("AI response rejected", { model, reason: parsed === undefined ? "json" : "validation" });
         phase = "correcting";
+        if (model === models[0] && d.backup && budget.allowBackup && pending.includes(d.backup)) break;
         if (!extras || corrected.has(model)) break;
         corrected.add(model);
         extras--;
@@ -231,7 +249,7 @@ export async function callJSON<T>(opts: {
     }
     pending = retry;
   }
-  if (pending.length) throw new AIError("busy");
+  if (pending.length) throw new AIError(transient);
   if (correction) throw new AIError("invalid");
   throw new AIError(failed ? "api" : "quota");
 }
@@ -239,9 +257,10 @@ export async function callJSON<T>(opts: {
 /** Converts any error from an AI route into a JSON response body + status. */
 export function aiErrorResponse(e: unknown): { body: { error: string; code: string }; status: number } {
   if (e instanceof AIError) {
-    const status = e.code === "limit" || e.code === "busy" || e.code === "quota" ? 429 : e.code === "blocked" ? 422 : 502;
+    const status = { limit: 429, rate: 429, busy: 503, quota: 429, blocked: 422, timeout: 504, cancelled: 499, pending: 409, invalid: 502, api: 502 }[e.code];
+    if (!testDeps) console.warn("AI request failed", { code: e.code, status });
     return { body: { error: e.userMessage, code: e.code }, status };
   }
-  console.error(e);
+  console.error("AI operation failed outside model generation");
   return { body: { error: "Something went wrong. Try again.", code: "api" }, status: 500 };
 }
