@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Network } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import type { EventRow, MapRow, MaterialRow, SubjectRow, TopicRow } from "@/lib/db/types";
 import type { Mastery } from "@/lib/graph/types";
 import { subjectProgress } from "@/lib/progress";
@@ -9,8 +9,9 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SubjectMenu } from "@/components/subjects/SubjectMenu";
 import { MaterialsPanel } from "@/components/upload/MaterialsPanel";
 import { SubjectExams } from "@/components/planner/SubjectExams";
+import { SubjectMap } from "@/components/subjects/SubjectMap";
 
-/** One subject: header, topics, materials and map, exams. Pure layout, so it can be previewed with sample data. */
+/** One subject: header, then the map (the study path), then notes, the topic checklist and exams. Pure layout, so it can be previewed with sample data. */
 export function SubjectView({
   subject,
   topics,
@@ -27,6 +28,12 @@ export function SubjectView({
   events: EventRow[];
 }) {
   const p = subjectProgress(topics, map ? map.nodes.map((n) => mastery[n.id] ?? "untested") : []);
+  const notes = (
+    <section aria-labelledby="notes-h" className="card p-4 sm:p-5 min-w-0">
+      <h2 id="notes-h" className="text-2xl font-extrabold">{map ? "Your notes" : "Materials & map"}</h2>
+      <MaterialsPanel subjectId={subject.id} materials={materials} hasMap={Boolean(map)} topicTitles={topics.map((t) => t.title)} />
+    </section>
+  );
   return (
     <div className="px-4 sm:px-5 md:px-10 pt-6 pb-12">
       <Link href="/app/subjects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted min-h-11">
@@ -50,23 +57,23 @@ export function SubjectView({
         <span className="hidden sm:block"><SubjectMenu subjectId={subject.id} name={subject.name} published={subject.published} hasMap={Boolean(map)} /></span>
       </header>
 
+      {map && <SubjectMap mapId={map.id} title={map.title} graph={{ nodes: map.nodes, links: map.links }} mastery={mastery} />}
+
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <section aria-labelledby="topics-h" className="min-w-0">
-          <h2 id="topics-h" className="text-2xl font-extrabold mb-3">Topics</h2>
-          <TopicList subjectId={subject.id} topics={topics} mastery={mastery} />
-        </section>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8 content-start">
-          <section aria-labelledby="map-h" className="card p-4 sm:p-5 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="map-h" className="text-2xl font-extrabold">Materials &amp; map</h2>
-              {map && (
-                <Link href={`/app/map/${map.id}`} className="btn btn-primary btn-sm">
-                  <Network size={17} aria-hidden /> Open map
-                </Link>
-              )}
-            </div>
-            <MaterialsPanel subjectId={subject.id} materials={materials} hasMap={Boolean(map)} topicTitles={topics.map((t) => t.title)} />
-          </section>
+          {!map && notes}
+          {/* Personal checklist; folded away once a map exists, since the map is the study path. */}
+          <details className="group card p-4 sm:p-5 min-w-0" open={!map}>
+            <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 [&::-webkit-details-marker]:hidden">
+              <h2 id="topics-h" className="text-2xl font-extrabold">Your topics</h2>
+              <ChevronDown size={22} aria-hidden className="row-span-2 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+              <span className="text-sm text-muted">{topics.length ? `${p.done} of ${p.total} done · ` : ""}Your own checklist and goals</span>
+            </summary>
+            <TopicList subjectId={subject.id} topics={topics} mastery={mastery} />
+          </details>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 content-start">
+          {map && notes}
           <section aria-labelledby="exams-h" className="card p-4 sm:p-5 min-w-0">
             <h2 id="exams-h" className="text-2xl font-extrabold mb-3">Exams &amp; quizzes</h2>
             <SubjectExams subjectId={subject.id} subjectName={subject.name} events={events} />

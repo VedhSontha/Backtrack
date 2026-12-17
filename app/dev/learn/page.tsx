@@ -34,6 +34,7 @@ export default function DevLearn() {
       {tab === "teach" && (
         <TeachBack
           mapId="demo" nodeId="slope" nodeName="Slope" persist={false}
+          concepts={[{ id: "slope", name: "Slope" }, { id: "fractions", name: "Fractions" }, { id: "reading-graphs", name: "Reading graphs" }, { id: "limits", name: "Limits" }]}
           call={async ({ turns, finish }) => {
             await new Promise((r) => setTimeout(r, 300));
             if (finish) return { report: { good: ["Slope is rise over run"], skipped: ["What a negative slope means"], wrong: [{ claim: "Slope is run over rise", fix: "It's rise over run: vertical change divided by horizontal change.", misconceptionTag: "run-over-rise", page: 3 }], verdict: "partial" as const, summary: "You have the core idea; one mix-up to fix." } };

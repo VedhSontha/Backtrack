@@ -9,7 +9,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   return (
     <LearnPage mapId={id} nodeId={sp.node} feature="teachback" title="Teach-Back">
-      {({ nodeName, nodeId }) => <TeachBack mapId={id} nodeId={nodeId} nodeName={nodeName} target={sp.target ?? null} />}
+      {({ nodeName, nodeId, concepts }) => <TeachBack mapId={id} nodeId={nodeId} nodeName={nodeName} concepts={concepts} target={sp.target ?? null} />}
     </LearnPage>
   );
 }

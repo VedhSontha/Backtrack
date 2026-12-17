@@ -20,7 +20,7 @@ export async function LearnPage({
   title: string;
   /** The concept the student was originally stuck on, when it differs from this one. */
   target?: string | null;
-  children: (ctx: { nodeName: string; nodeId: string; subjectId: string; targetName: string | null; opens: string[] }) => React.ReactNode;
+  children: (ctx: { nodeName: string; nodeId: string; subjectId: string; targetName: string | null; opens: string[]; concepts: { id: string; name: string }[] }) => React.ReactNode;
 }) {
   await requireUser(`/app/map/${mapId}/${feature}${nodeId ? `?node=${encodeURIComponent(nodeId)}` : ""}`);
   const loaded = await loadMap(mapId);
@@ -44,7 +44,7 @@ export async function LearnPage({
         targetName={targetName}
       />
       <div className="px-5 md:px-10 pt-8 pb-12">
-        {children({ nodeName: node.name, nodeId: node.id, subjectId: loaded.map.subject_id, targetName, opens })}
+        {children({ nodeName: node.name, nodeId: node.id, subjectId: loaded.map.subject_id, targetName, opens, concepts: loaded.map.nodes.map((n) => ({ id: n.id, name: n.name })) })}
       </div>
     </>
   );

@@ -13,7 +13,7 @@ import type { NextMove } from "@/lib/focus";
 import { masteryCounts } from "@/lib/focus";
 import { MASTERY_COLOR } from "@/lib/mastery";
 
-function canDraw3D(): boolean {
+export function canDraw3D(): boolean {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce") return false;
   try {
     const c = document.createElement("canvas");
@@ -26,7 +26,7 @@ const noop = () => () => {};
 
 export type HeroMap = { id: string; title: string; subjectName: string; graph: Graph; mastery: Record<string, Mastery> };
 
-function copyFor(move: NextMove, name: (id: string) => string, mapId: string | null) {
+export function copyFor(move: NextMove, name: (id: string) => string, mapId: string | null) {
   switch (move.kind) {
     case "lesson":
       return {
