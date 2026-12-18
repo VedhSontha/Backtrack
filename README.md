@@ -1,31 +1,57 @@
-# Backtrack
+<h1 align="center">
+  <a href="https://backtrack-theta.vercel.app/try">
+    <img src="docs/gallery/backtrack.gif" width="100%" alt="Backtrack — Find the gap behind the gap. The map traces slope back to fractions, then lights up the path to rate of change.">
+  </a>
+</h1>
 
-**Find the gap behind the gap.** Backtrack turns your notes into a 3D map of how ideas depend on each other. Pick a topic you're stuck on, answer a few questions, and get a short lesson on the prerequisite you may have missed.
+<p align="center">
+  Backtrack turns your notes into a <strong>3D concept map</strong> and uses a few questions to find the skill to practise first.
+</p>
 
-[**Try a five-minute diagnosis**](https://backtrack-theta.vercel.app/try) · [Use your own notes](https://backtrack-theta.vercel.app/login) · [Run locally](#run-locally)
-
-Built for the AI in Education track at Ryze Hacks 2026.
+<p align="center">
+  <strong><a href="https://backtrack-theta.vercel.app/try">Try the five-minute demo</a></strong>
+  &nbsp; · &nbsp; <a href="https://backtrack-theta.vercel.app/login">Use your own notes</a>
+  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
+</p>
 
 ## Two students, one slope problem
 
 What's the slope of the line through `(1, 2)` and `(9, 8)`? The line rises 6 units over a run of 8, so the answer is `6/8 = 3/4`.
 
-| Student's work | What went wrong | What to practise first |
-| --- | --- | --- |
-| `8/6 = 4/3` | They divided the run by the rise. | **Slope** — which change goes on top? |
-| `6/8 = 3/8` | They halved only the numerator. | **Fractions** — how do you simplify without changing the value? |
+Two students get it wrong for different reasons.
 
-[Try the slope question](https://backtrack-theta.vercel.app/try?topic=slope) and rate how sure you are. Backtrack uses your answer and confidence to decide whether to ask a follow-up, check a prerequisite, or move on.
+- `8/6 = 4/3` — One student divides the run by the rise. They need to revisit **slope**.
+- `6/8 = 3/8` — The other sets up the slope correctly but halves only the numerator. They need to revisit **fractions**.
 
-![Backtrack's calculus map with Slope selected. Fractions is marked as a gap, while Reading graphs and Rearranging equations are understood.](docs/gallery/08-map.png)
+Backtrack uses each answer and the student's confidence to choose the next question. Here's how the second student's session can play out.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/04-root-cause.png"><img src="docs/gallery/04-root-cause.png" alt="Root Cause points to fractions and rules out reading graphs and rearranging equations."></a>
+      <br><strong>Diagnosis</strong><br>
+      The student simplifies only the top of the fraction.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/gallery/06-fixed.png"><img src="docs/gallery/06-fixed.png" alt="The student passes both fraction checks and answers a fresh slope question correctly."></a>
+      <br><strong>Retest</strong><br>
+      After practising fractions, the student solves a new slope problem.
+    </td>
+  </tr>
+</table>
+
+**[Try the slope question →](https://backtrack-theta.vercel.app/try?topic=slope)** &nbsp; No account or upload needed.
 
 ## Study with your own notes
 
-1. **Map a subject.** Upload a PDF or paste notes. Explore the connections in 3D or switch to a list. Select a concept to see its prerequisites and the topics that build on it.
-2. **Trace a mistake.** Choose **Why am I stuck on this?** to start a Root Cause diagnosis. If you already have a worked solution, **Mistake X-ray** can trace a photo of your work to the first step that went wrong.
-3. **Rebuild the missing skill.** Read a short lesson with a worked example and three checks. Follow the page references back to your PDF to verify the explanation.
-4. **Explain it back.** In **Teach-Back**, type or speak an explanation to an AI classmate, review what you missed, and ask follow-up questions. In **Find the Flaw**, spot a planted mistake in someone else's solution.
-5. **Check what sticks.** Quick checks revisit mastered concepts after 1, 3, 7 and 14 days. Review or delete recurring mix-ups in **Memory**, and plan study tasks and exam dates in **Planner**.
+Upload a PDF or paste notes. Explore the connections in 3D or switch to a list. Select a concept to see its prerequisites and the topics that build on it.
+
+[![Backtrack's calculus map with Slope selected. Fractions is marked as a gap, while Reading graphs and Rearranging equations are understood.](docs/gallery/08-map.png)](docs/gallery/08-map.png)
+
+1. **Trace a mistake.** Choose **Why am I stuck on this?** to start a Root Cause diagnosis. If you already have a worked solution, **Mistake X-ray** can trace a photo of your work to the first step that went wrong.
+2. **Rebuild the missing skill.** Read a short lesson with a worked example and three checks. Follow the page references back to your PDF to verify the explanation.
+3. **Explain it back.** In **Teach-Back**, type or speak an explanation to an AI classmate, review what you missed, and ask follow-up questions. In **Find the Flaw**, spot a planted mistake in someone else's solution.
+4. **Check what sticks.** Quick checks revisit mastered concepts after 1, 3, 7 and 14 days. Review or delete recurring mix-ups in **Memory**, and plan study tasks and exam dates in **Planner**.
 
 ### Run a classroom pilot
 
@@ -89,4 +115,6 @@ Supabase stores PDFs in a private bucket and uses row-level security to restrict
 | `npm run build` | Create a production build |
 | `npm start` | Serve the production build locally |
 
-Claude Code assisted the team with implementation and testing.
+---
+
+Built for the **AI in Education** track at **Ryze Hacks 2026**. Claude Code assisted the team with implementation and testing.
